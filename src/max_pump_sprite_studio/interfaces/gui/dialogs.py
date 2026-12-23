@@ -1,4 +1,4 @@
-from PySide6.QtCore import QSize, QTimer
+from PySide6.QtCore import QSignalBlocker, QSize, Qt, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from max_pump_sprite_studio.core.models import MAX, PIXEL, token_for
+from max_pump_sprite_studio.features.porting.repairs import proposals
 from max_pump_sprite_studio.interfaces.gui.canvas import Canvas
 from max_pump_sprite_studio.interfaces.gui.common import (
     button,
@@ -136,11 +137,19 @@ class Metadata(QDialog):
 
 
 class Report(QDialog):
-    def __init__(self, parent, issues, p, export=False):
+    def __init__(self, parent, issues, p, export=False, pending=""):
         super().__init__(parent)
-        self.setWindowTitle(tr("Validate"))
-        self.resize(650, 480)
+        self.setWindowTitle(tr("Auto Port", "Авто-Порт") if pending else tr("Validate"))
+        self.resize(760, 550)
         layout = QVBoxLayout(self)
+        self.repairs = []
+        if pending:
+            note = label(
+                tr("Proposed Auto Port changes", "Авто-Порт предлагает изменить") + " · " + pending, "brand"
+            )
+            note.setWordWrap(True)
+            layout.addWidget(note)
+        fixes = {} if export else proposals(p, issues)
         counts = [sum(i.level == level for i in issues) for level in ("Error", "Warning", "Info")]
         layout.addWidget(
             label(
@@ -148,16 +157,38 @@ class Report(QDialog):
                 "brand",
             )
         )
+        if fixes:
+            hint = label(
+                tr(
+                    "Check the fixes you want. Fitting a portrait may change the composition.",
+                    "Отметьте нужные исправления. Если вписать портрет целиком, композиция изменится.",
+                ),
+                "sub",
+            )
+            hint.setWordWrap(True)
+            layout.addWidget(hint)
         tabs = QTabWidget()
         layout.addWidget(tabs)
         view = QListWidget()
+        self.view = view
+        view.setObjectName("issues")
+        view.setWordWrap(True)
+        view.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         tabs.addTab(view, tr("Validation", "Проверка"))
         for level, hue in zip(("Error", "Warning", "Info"), ("#ff8895", "#ffbd77", "#a1b3c5")):
-            for i in issues:
-                if i.level == level:
-                    item = QListWidgetItem(f"{tr(level)}    {i.item}    {tr(i.message)}")
-                    item.setForeground(QColor(hue))
-                    view.addItem(item)
+            for index, issue in enumerate(issues):
+                if issue.level != level:
+                    continue
+                title = "   ·   ".join(filter(None, (tr(level), issue.item, tr(issue.message))))
+                item = QListWidgetItem()
+                if fix := fixes.get(index):
+                    title += "\n→ " + tr(fix.action) + ("   " + fix.value if fix.value else "")
+                    item.setCheckState(Qt.Unchecked)
+                    self.repairs.append((item, fix))
+                item.setText(title)
+                item.setToolTip(title)
+                item.setForeground(QColor(hue))
+                view.addItem(item)
         numbers = p.numbers()
         text = QPlainTextEdit()
         text.setReadOnly(True)
@@ -168,10 +199,41 @@ class Report(QDialog):
             )
         )
         tabs.addTab(text, tr("Numbering", "Нумерация"))
-        if export and not counts[0]:
+        if pending or fixes:
+            self.apply_btn = button("", self.accept, style="primary")
+            select = button(tr("Select all"), self.toggle_repairs)
+            select.setVisible(bool(fixes))
+            layout.addWidget(row(select, None, button(tr("Cancel"), self.reject), self.apply_btn))
+
+            def update_selection():
+                n = len(self.selected_repairs())
+                select.setText(tr("Clear selection", "Снять выбор") if n else tr("Select all"))
+                self.apply_btn.setEnabled(bool(n or pending))
+                action = (
+                    tr("Apply Auto Port", "Применить Авто-Порт")
+                    if pending
+                    else tr("Fix selected", "Исправить выбранные")
+                )
+                suffix = (f"  + {n}" if n else "") if pending else f"  ({n})"
+                self.apply_btn.setText(action + suffix)
+
+            view.itemChanged.connect(update_selection)
+            self.update_selection = update_selection
+            update_selection()
+        elif export and not counts[0]:
             layout.addWidget(okbar(self, tr("Export")))
         else:
             layout.addWidget(button(tr("Close"), self.reject))
+
+    def selected_repairs(self):
+        return [fix for item, fix in self.repairs if item.checkState() == Qt.Checked]
+
+    def toggle_repairs(self):
+        state = Qt.Unchecked if self.selected_repairs() else Qt.Checked
+        with QSignalBlocker(self.view):
+            for item, _ in self.repairs:
+                item.setCheckState(state)
+        self.update_selection()
 
 
 class Preview(QDialog):
@@ -225,7 +287,7 @@ class Preview(QDialog):
                     ),
                     row(c, other),
                 ),
-                tr("Court"),
+                "Emoji · " + tr("Player & Court", "Игрок и Суд"),
             )
             trial()
         for name in ("Voting", "Presentation"):

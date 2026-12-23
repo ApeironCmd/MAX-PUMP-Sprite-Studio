@@ -5,11 +5,12 @@ from pathlib import Path
 from PySide6.QtCore import QThreadPool
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMenu, QMessageBox
 
-from max_pump_sprite_studio.config import DEMO_PROJECT
+from max_pump_sprite_studio.config import DEMO_PROJECT, DEMO_PROJECTS
 from max_pump_sprite_studio.core.models import PARTS, PIXEL, Asset, Project, uid
 from max_pump_sprite_studio.features.exporting.exporter import destination, export
 from max_pump_sprite_studio.features.exporting.validator import validate
 from max_pump_sprite_studio.features.porting.importer import import_character, ingest, scan
+from max_pump_sprite_studio.features.porting.repairs import apply_repairs
 from max_pump_sprite_studio.features.porting.sprite_mapper import (
     add_pair,
     auto_port,
@@ -71,6 +72,8 @@ class Files:
         self.canvas.reset_view()
         self.view_scale.setValue(100)
         self.refresh()
+        if self.gallery.selectedIndexes():
+            self.gallery.scrollTo(self.gallery.selectedIndexes()[0])
         if path:
             self.recent(path)
         self.autosave_timer.start()
@@ -98,10 +101,13 @@ class Files:
             return False
         path = self.path
         if not path or save_as:
+            default_name = "Character.mpsproject"
+            if self.p.kind == "Demo":
+                default_name = "Akane.mpsproject" if self.p.token == "akane" else "Skeleton.mpsproject"
             name, _ = QFileDialog.getSaveFileName(
                 self,
                 tr("Save"),
-                str(path or ("Skeleton.mpsproject" if self.p.kind == "Demo" else "Character.mpsproject")),
+                str(path or default_name),
                 "MAX-PUMP (*.mpsproject)",
             )
             if not name:
@@ -113,7 +119,7 @@ class Files:
                     self, tr("Replace file?", "Заменить файл?") + "\n" + str(path)
                 ):
                     return False
-        if path.resolve() == DEMO_PROJECT.resolve():
+        if path.resolve() in DEMO_PROJECTS:
             warn(
                 self,
                 tr("Save a copy outside the demo template", "Выберите другой файл для сохранения демо"),
@@ -131,8 +137,8 @@ class Files:
         self.title_update()
         return True
 
-    def open_demo(self):
-        return self.open(DEMO_PROJECT)
+    def open_demo(self, template=DEMO_PROJECT):
+        return self.open(template)
 
     def open(self, path=None, recovery=False):
         if not path:
@@ -148,7 +154,7 @@ class Files:
         result = task(self, tr("Open project"), lambda cb: open_project(path, bank, cb))
         if result:
             # A template is a clean, untitled document. Only the user's saved copy is recent.
-            untitled = recovery or path.resolve() == DEMO_PROJECT.resolve()
+            untitled = recovery or path.resolve() in DEMO_PROJECTS
             return self.install_project(result, bank, None if untitled else path, clean=not recovery)
         if self.p:
             self.dirty = self.current != self.saved
@@ -345,10 +351,10 @@ class Files:
         if not self.p:
             return
         overwrite = False
-        if self.p.kind != "MAX-PUMP":
+        if self.p.kind not in ("MAX-PUMP", "Demo"):
             choice = QMessageBox.question(
                 self,
-                "Auto Port",
+                tr("Auto Port", "Авто-Порт"),
                 tr(
                     "Replace manual assignments and framing? No keeps edits and fills gaps.",
                     "Заменить ручные назначения и кадрирование? «Нет» сохранит правки и заполнит пропуски.",
@@ -360,11 +366,8 @@ class Files:
                 return
             overwrite = choice == QMessageBox.Yes
         clone = deepcopy(self.p)
-        result = task(self, "Auto Port", lambda cb: auto_port(clone, self.bank, overwrite, cb))
-        if result:
-            self.p = result
-            self.changed()
-            self.check()
+        if task(self, tr("Auto Port", "Авто-Порт"), lambda cb: auto_port(clone, self.bank, overwrite, cb)):
+            self.check(candidate=clone)
 
     def use_placeholders(self):
         if not self.p.assets["pixel"].source:
@@ -392,15 +395,64 @@ class Files:
             self.changed()
         d.deleteLater()
 
-    def check(self, target=None):
+    def check(self, target=None, candidate=None):
         if not self.p:
             return False
-        result = task(self, tr("Validate"), lambda cb: validate(self.p, self.bank, cb, target=target))
-        if result is None:
-            return False
-        self.report_counts(result)
-        d = Report(self, result, self.p, target is not None)
-        return bool(d.exec())
+        project = candidate or self.p
+        pending = []
+        if candidate:
+            changed = sum(a != b for a, b in zip(project.emotions, self.p.emotions))
+            if changed:
+                pending.append(f"Emoji × {changed}")
+            if (
+                project.groups != self.p.groups
+                or project.frame_top != self.p.frame_top
+                or project.framed != self.p.framed
+            ):
+                pending.append(tr("Group framing", "Общую рамку"))
+            pending.extend(k + ".png" for k, a in project.assets.items() if a != self.p.assets[k])
+        result = task(self, tr("Validate"), lambda cb: validate(project, self.bank, cb, target=target))
+        while result is not None:
+            if not pending:
+                self.report_counts(result)
+            d = Report(self, result, project, target is not None, ", ".join(pending))
+            accepted = d.exec()
+            selected = d.selected_repairs()
+            d.deleteLater()
+            if target is not None:
+                return bool(accepted)
+            if not accepted or not (selected or pending):
+                return False
+            if selected:
+                clone = deepcopy(project)
+                apply_repairs(clone, selected)
+
+                # Validate before committing so cancelling a long render leaves no partial edits.
+                def recheck(cb):
+                    issues = validate(clone, self.bank, cb)
+                    cb(1, 1, tr("Ready"))
+                    return issues
+
+                checked = task(self, tr("Validate"), recheck)
+                if checked is None:
+                    return False
+                if any(i.level == "Error" and i not in result for i in checked):
+                    warn(
+                        self,
+                        tr(
+                            "Changes would cause errors. Nothing applied.",
+                            "После исправления возникли ошибки. Изменения не применены.",
+                        ),
+                    )
+                    continue
+                result, project = checked, clone
+            self.p = project
+            self.changed()
+            pending.clear()
+            self.report_counts(result)
+            if not selected:
+                return True
+        return False
 
     def export_menu(self):
         if not self.p:

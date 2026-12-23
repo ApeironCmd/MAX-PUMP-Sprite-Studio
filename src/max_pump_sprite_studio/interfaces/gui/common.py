@@ -54,6 +54,14 @@ Info|Информация
 Invalid token|Недопустимый токен
 Recommended token|Рекомендуются a–z, 0–9 и _
 Empty title|Пустое название
+Normalize token|Изменить токен
+Set title|Задать название
+Renumber enabled emotions from 1|Перенумеровать включённые эмоции с 1
+Enable main emotion|Включить основную эмоцию
+Include in export|Включить в экспорт
+Create from main pose with a cross|Создать из основной позы с крестом
+Copy pixel.png as a static placeholder|Скопировать pixel.png как статическую заглушку
+Fit entire image and reset crop and position|Вписать целиком, сбросить обрезку и положение
 Target exists|Назначение уже существует
 No emotions|Нет включённых эмоций
 Invalid or duplicate index|Некорректный или повторный номер
@@ -76,6 +84,7 @@ Rotation|Поворот
 Enable|Включить
 Disable|Отключить
 Delete|Удалить
+Select all|Выбрать всё
 Duplicate|Дубликат
 Reset|Сброс
 Copy|Копировать
@@ -112,6 +121,7 @@ def tr(en, ru=None):
 
 
 ICONS = {
+    "emoji": "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M8 9v1 M16 9v1 M7.5 14q4.5 6 9 0",
     "open": "M3 19V5h7l3 3h8v3 M3 19l3-8h16l-3 8Z",
     "save": "M4 3h13l4 4v14H4z M8 3v6h8V3 M8 21v-8h9v8",
     "export": "M12 16V3m-5 5 5-5 5 5 M4 14v6h16v-6",

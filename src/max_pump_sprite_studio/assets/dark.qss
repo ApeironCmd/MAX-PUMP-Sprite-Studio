@@ -13,6 +13,8 @@ QPushButton,QToolButton {
 }
 QPushButton#ghost,QPushButton#recent {background:transparent;border-color:transparent;color:#c5d2df}
 QPushButton#recent {text-align:left;padding:2px 8px;min-height:18px}
+QPushButton#part {font-weight:600;color:#c5d2df}
+QPushButton#part:checked {background:#21435c;border-color:#5ad7ff;color:#aff0ff}
 QPushButton#demo {
     text-align:left;padding:4px 12px;min-height:48px;font-size:14px;font-weight:600;
     background:#182939;color:#d9f4ff;border-color:#304b60
@@ -54,6 +56,8 @@ QTreeWidget::item:hover,QListView::item:hover {background:#263442}
 QTreeWidget::item:selected,QTreeWidget::branch:selected {background:#1c4058;color:#f5fbff}
 QTreeWidget::branch:selected {border-left:3px solid #5ad7ff}
 QTreeWidget::item:selected:focus {background:#205372}
+QListWidget#issues::indicator {width:15px;height:15px;border:1px solid #7993a7;border-radius:4px;background:#0d141c;margin-right:6px}
+QListWidget#issues::indicator:checked {background:#5ad7ff;border-color:#5ad7ff;image:url("@assets@/check.svg")}
 QListView::item {padding:4px;border:1px solid transparent;border-radius:6px}
 QListView::item:selected {background:#21435c;border-color:#5ad7ff;color:white}
 QListView::item:selected:focus {border-color:#aeedff}
@@ -61,6 +65,7 @@ QHeaderView::section,QTabBar::tab {background:#151c24;border:0;border-bottom:2px
 QTabBar::tab:hover {color:#e5edf5}
 QTabBar::tab:selected {border-bottom-color:#5ad7ff;color:#f4fbff}
 QTabWidget::pane {border:0}
+QTabBar::tab:first:selected {font-weight:600;color:#5ad7ff}
 QSplitter::handle {background:#0a1016}
 QSplitter::handle:hover {background:#3e7897}
 QScrollBar {background:#151c24;width:12px;height:12px}

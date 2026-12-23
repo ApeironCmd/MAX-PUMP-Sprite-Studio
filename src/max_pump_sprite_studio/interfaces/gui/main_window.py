@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QTreeWidgetItem,
 )
 
+from max_pump_sprite_studio.config import AKANE_PROJECT, DEMO_PROJECT
 from max_pump_sprite_studio.core.models import MAX, PARTS, PIXEL, Project, uid
 from max_pump_sprite_studio.features.exporting.validator import structure
 from max_pump_sprite_studio.features.porting.sprite_mapper import add_pair, choose_main
@@ -41,7 +42,7 @@ from max_pump_sprite_studio.interfaces.gui.common import (
 )
 from max_pump_sprite_studio.interfaces.gui.dialogs import Preview
 from max_pump_sprite_studio.interfaces.gui.files import Files
-from max_pump_sprite_studio.interfaces.gui.gallery import Gallery
+from max_pump_sprite_studio.interfaces.gui.gallery import Gallery, PairPreview
 from max_pump_sprite_studio.interfaces.gui.inspector import Inspector
 
 from . import common
@@ -70,6 +71,8 @@ class Window(Files, QMainWindow):
         self.last_auto = ""
         self.autosave_timer = QTimer(self, interval=45000)
         self.autosave_timer.timeout.connect(self.autosave)
+        self.preview_timer = QTimer(self, singleShot=True, interval=200)
+        self.preview_timer.timeout.connect(self.update_pair_preview)
         self.build()
         for seq, fn in [
             ("Ctrl+O", self.open),
@@ -99,6 +102,8 @@ class Window(Files, QMainWindow):
         self.setWindowTitle("MAX-PUMP Sprite Studio")
         self.stack = QStackedWidget()
         self.start = self.start_page()
+        # The hidden cover should not set the editor minimum height.
+        self.start.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
         self.stack.addWidget(self.start)
         self.toolbar = self.topbar()
         self.split = QSplitter(Qt.Horizontal)
@@ -157,31 +162,20 @@ class Window(Files, QMainWindow):
             button(tr("Open project"), self.open, "open", "start"),
             None,
         )
-        self.demo_btn = button(
-            tr("Open Skeleton demo", "Открыть демо со Скелетом"), self.open_demo, "play", "demo"
+        self.akane_btn = self.demo_button(
+            AKANE_PROJECT, tr("Standard character", "Стандартный персонаж"), "Akane", 27
         )
-        self.demo_btn.setToolTip(
-            tr(
-                "Edit poses and pixel frames, then save your own copy",
-                "Меняйте позы и пиксельные кадры, затем сохраните свою копию",
-            )
+        self.demo_btn = self.demo_button(
+            DEMO_PROJECT, tr("Unique character", "Уникальный персонаж"), tr("Skeleton", "Скелет"), 8
         )
-        preview = QPixmap()
-        try:
-            if preview.loadFromData(demo_icon(), "PNG"):
-                self.demo_btn.setIcon(QIcon(preview))
-                self.demo_btn.setIconSize(QSize(48, 48))
-        except (OSError, BadZipFile, KeyError, ValueError):
-            # Keep the editor usable if optional demo data is missing from an installation.
-            self.demo_btn.setEnabled(False)
-            self.demo_btn.setToolTip(tr("Demo unavailable", "Файл демо недоступен"))
-        history = col(label(tr("Recent projects"), "brand"), self.recent_list, None, self.demo_btn)
+        history = col(label(tr("Recent projects"), "brand"), self.recent_list, None)
         columns = row(actions, history, gap=40)
         columns.layout().setStretch(0, 5)
         columns.layout().setStretch(1, 6)
         self.welcome = col(
             self.cover,
             columns,
+            col(label(tr("Demos", "Демо"), "brand"), row(self.akane_btn, self.demo_btn, gap=16)),
             row(
                 label(
                     tr(
@@ -193,15 +187,30 @@ class Window(Files, QMainWindow):
                 None,
                 self.lang_button(),
             ),
-            gap=20,
+            gap=12,
         )
         page = col(None, row(None, self.welcome, None), None, gap=0)
         page.setObjectName("home")
         self.size_cover()
         return page
 
+    def demo_button(self, path, category, name, count):
+        title = f"{category}  ·  {name}"
+        b = button(title + f"\n{count} emoji", lambda: self.open_demo(path), style="demo")
+        b.setToolTip(tr("Open an editable copy", "Открыть копию для редактирования"))
+        preview = QPixmap()
+        try:
+            if not preview.loadFromData(demo_icon(path), "PNG"):
+                raise ValueError("Invalid preview")
+            b.setIcon(QIcon(preview))
+            b.setIconSize(QSize(48, 48))
+        except (OSError, BadZipFile, KeyError, ValueError):
+            b.setEnabled(False)
+            b.setToolTip(tr("Demo unavailable", "Файл демо недоступен"))
+        return b
+
     def size_cover(self):
-        width = max(600, min(912, self.width() - 64, (self.height() - 340) * 3))
+        width = max(660, min(912, self.width() - 64, (self.height() - 400) * 3))
         if (
             self.welcome.width() == width
             and not self.cover.pixmap().isNull()
@@ -243,7 +252,8 @@ class Window(Files, QMainWindow):
         for text, fn in [
             (tr("New project"), self.new),
             (tr("Open project"), self.open),
-            (tr("Open Skeleton demo", "Открыть демо со Скелетом"), self.open_demo),
+            (tr("Standard character", "Стандартный персонаж") + " · Akane", self.akane_btn.click),
+            (tr("Unique character · Skeleton", "Уникальный персонаж · Скелет"), self.demo_btn.click),
             (tr("Import"), self.import_menu),
             (tr("Save as…"), lambda: self.save_file(True)),
             (tr("Settings"), self.metadata),
@@ -267,7 +277,7 @@ class Window(Files, QMainWindow):
             self.redo_btn,
             None,
             button(tr("Save"), self.save_file, "save", "ghost"),
-            button("Auto Port", self.port, "port", "ghost"),
+            button(tr("Auto Port", "Авто-Порт"), self.port, "port", "ghost"),
             button(tr("Preview"), self.preview, "play", "ghost"),
             button(tr("Validate"), self.check, "check", "ghost"),
             button(tr("Export"), self.export_menu, "export", "primary"),
@@ -283,18 +293,19 @@ class Window(Files, QMainWindow):
         self.name_btn.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
-        self.tree.setIndentation(24)
+        self.tree.setIndentation(18)
         self.tree.setRootIsDecorated(False)
         self.tree.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.nodes = {}
         icons = {
+            "Emoji": "emoji",
             "Court": "court",
             "Voting": "vote",
             "Presentation": "frame",
             "Core": "layers",
             "Pixel scenes": "pixel",
         }
-        for group, keys in MAX["groups"].items():
+        for group, keys in {"Emoji": list(PARTS), **MAX["groups"]}.items():
             parent = QTreeWidgetItem(self.tree, [tr(group)])
             parent.setForeground(0, QColor("#a1b3c5"))
             parent.setIcon(0, icon(icons[group], "#a1b3c5"))
@@ -303,9 +314,19 @@ class Window(Files, QMainWindow):
             f.setPixelSize(13)
             parent.setFont(0, f)
             parent.setFlags(Qt.ItemIsEnabled)
-            for k in (["full", "portrait"] if group == "Court" else []) + keys:
+            if group == "Emoji":
+                parent.setText(0, tr("Emoji · Player & Court", "Emoji · Игрок и Суд"))
+                parent.setIcon(0, icon("emoji", "#5ad7ff"))
+                parent.setForeground(0, QColor("#5ad7ff"))
+                f.setPixelSize(15)
+                parent.setFont(0, f)
+                parent.setSizeHint(0, QSize(0, 38))
+            for k in keys:
                 item = QTreeWidgetItem(parent, [tr(k.title()) if k in PARTS else k + ".png"])
                 item.setData(0, Qt.UserRole, k)
+                if k in PARTS:
+                    item.setFont(0, f)
+                    item.setSizeHint(0, QSize(0, 36))
                 self.nodes[k] = item
             parent.setExpanded(True)
         self.tree.currentItemChanged.connect(self.tree_change)
@@ -320,6 +341,8 @@ class Window(Files, QMainWindow):
         if not key:
             return
         self.key = key
+        if key in PARTS:
+            self.tabs.setCurrentIndex(0)
         self.original.setChecked(False)
         self.canvas.reset_view()
         self.view_scale.setValue(100)
@@ -342,15 +365,18 @@ class Window(Files, QMainWindow):
         self.bg.currentIndexChanged.connect(self.overlay)
         self.onion.toggled.connect(self.draw)
         self.caption = label("", "section")
+        self.caption.setMinimumWidth(60)
+        self.caption.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self.clip = label("", "alert")
         self.detail = label("", "sub")
         self.detail.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-        self.original = button(tr("Original", "Оригинал"), self.draw)
+        self.original = button(tr("Original", "Оригинал"), self.draw, "layers")
+        self.original.setToolTip(tr("Original", "Оригинал"))
         self.original.setCheckable(True)
+        top = row(self.caption, self.original, self.guides, self.onion, self.bg, self.view_scale, pad=8)
+        top.layout().setStretch(0, 1)
         return col(
-            row(
-                self.caption, None, self.original, self.guides, self.onion, self.bg, self.view_scale, pad=8
-            ),
+            top,
             self.canvas,
             row(self.detail, self.clip, pad=4),
             gap=0,
@@ -363,6 +389,7 @@ class Window(Files, QMainWindow):
         self.search = QLineEdit()
         self.search.setPlaceholderText(tr("Name or number", "Имя или номер"))
         self.search.setMaximumWidth(184)
+        self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.fill_gallery)
         self.gallery.selectionModel().currentChanged.connect(self.gallery_click)
         self.gallery.clicked.connect(self.gallery_click)
@@ -397,7 +424,50 @@ class Window(Files, QMainWindow):
             ),
             tr("Sources"),
         )
+        self.emoji_parts = {}
+        for key in PARTS:
+            b = button(tr(key.title()), lambda key=key: self.select_part(key), style="part")
+            b.setCheckable(True)
+            self.emoji_parts[key] = b
+        self.prev_pose = tool("prev", tr("Previous pose", "Предыдущая поза"), lambda: self.step_pose(-1))
+        self.next_pose = tool("next", tr("Next pose", "Следующая поза"), lambda: self.step_pose(1))
+        self.tabs.setCornerWidget(row(*self.emoji_parts.values(), self.prev_pose, self.next_pose, gap=4))
+        self.middle.installEventFilter(self)
         return self.tabs
+
+    def eventFilter(self, watched, event):
+        if watched is getattr(self, "middle", None) and event.type() == event.Type.Resize:
+            compact = event.size().width() < 560
+            self.original.setText("" if compact else tr("Original", "Оригинал"))
+            self.view_scale.setFixedWidth(74 if compact else 96)
+            self.bg.setFixedWidth(86 if compact else 100)
+            self.caption.setVisible(event.size().width() >= 512)
+            for b in self.emoji_parts.values():
+                b.setMinimumWidth(0 if compact else 78)
+            self.tabs.setTabIcon(0, QIcon() if compact else icon("emoji", "#5ad7ff"))
+        return super().eventFilter(watched, event)
+
+    def select_part(self, key):
+        self.tabs.setCurrentIndex(0)
+        if self.key == key:
+            self.original.setChecked(False)
+            self.draw()
+        else:
+            self.tree.setCurrentItem(self.nodes[key])
+        self.emoji_parts[key].setChecked(True)
+
+    def step_pose(self, delta):
+        model = self.gallery.data_model
+        if not model.items:
+            return
+        self.tabs.setCurrentIndex(0)
+        current = next((i for i, item in enumerate(model.items) if item[0] == self.eid), None)
+        pos = (current + delta) % len(model.items) if current is not None else (0 if delta > 0 else -1)
+        index = model.index(pos % len(model.items))
+        self.gallery.setCurrentIndex(index)
+        self.gallery.scrollTo(index)
+        if self.key not in PARTS:
+            self.gallery_click(index)
 
     def asset(self):
         if not self.p or (self.key in PARTS and not self.p.emotion(self.eid)):
@@ -416,6 +486,11 @@ class Window(Files, QMainWindow):
             self.eid = self.p.main
         self.title_update()
         self.tree.setCurrentItem(self.nodes[self.key])
+        number = self.p.numbers().get(self.eid, "—")
+        for k, b in self.emoji_parts.items():
+            b.setChecked(k == self.key)
+            b.setEnabled(bool(self.eid))
+            self.nodes[k].setText(0, tr(k.title()) + "  ·  " + PARTS[k].format(n=number))
         for k, it in self.nodes.items():
             a = None if k in PARTS and not self.eid else self.p.asset(k, self.eid)
             status = a.status(k) if a else "Missing"
@@ -465,6 +540,17 @@ class Window(Files, QMainWindow):
             self.current = snapshot
             self.dirty = self.saved != snapshot
         self.refresh(reload)
+        if not reload and self.key in PARTS:
+            self.preview_timer.start()
+
+    def update_pair_preview(self):
+        model = self.gallery.data_model
+        emotions = {e.id: e for e in self.p.emotions}
+        for i, (eid, title, preview, tip) in enumerate(model.items):
+            e = emotions.get(eid)
+            if e and (preview.emotion != e or preview.groups != self.p.groups):
+                model.items[i] = (eid, title, PairPreview.snapshot(self.bank, e, self.p.groups), tip)
+                model.dataChanged.emit(model.index(i), model.index(i), [Qt.DecorationRole])
 
     def history(self, redo):
         if not self.p:
@@ -495,10 +581,11 @@ class Window(Files, QMainWindow):
         k = self.key
         if k in PARTS:
             n = self.p.numbers().get(self.eid, "—")
-            text = MAX["parts"][k].format(n=n)
+            text = MAX["emoji"] + "/" + PARTS[k].format(n=n)
         else:
             text = k + ".png"
         self.caption.setText(text)
+        self.caption.setToolTip(text)
         self.onion.setEnabled(k in PARTS or k in PIXEL)
         self.original.setEnabled(bool(a and a.source))
         if self.original.isChecked() and a and a.source:
@@ -552,21 +639,25 @@ class Window(Files, QMainWindow):
         if self.eid not in selected:
             selected = [self.eid]
         items = []
-        for i, e in enumerate(self.p.emotions):
+        for e in self.p.emotions:
             n = numbers.get(e.id, "×")
             name = f"{'★ ' if self.p.main == e.id else ''}{n}  {e.name}"
-            if match not in f"{name} {e.index}".lower():
+            files = "  ·  ".join(MAX["emoji"] + "/" + pattern.format(n=n) for pattern in PARTS.values())
+            if match not in f"{name} {e.index} {files}".lower():
                 continue
-            s = e.full.source or e.portrait.source
-            items.append((e.id, name, self.bank / s if s else None, f"{e.index} → {n}   {e.name}"))
+            preview = PairPreview.snapshot(self.bank, e, self.p.groups)
+            items.append((e.id, name, preview, f"{e.index} → {n}   {e.name}\n{files}"))
+        for b in (self.prev_pose, self.next_pose):
+            b.setEnabled(bool(items))
         self.gallery.fill(items, selected)
-        self.tabs.setTabText(0, tr("Emotions") + "   " + str(len(items)))
+        self.tabs.setTabText(0, f"Emoji   {len(items)}")
         self.tabs.setTabText(1, tr("Sources") + "   " + str(len(self.p.sources)))
         self.refreshing = was
 
     def gallery_click(self, index, *args):
         if self.refreshing or not index.isValid():
             return
+        self.original.setChecked(False)
         self.eid = self.gallery.key(index)
         if self.key not in PARTS:
             self.key = "full"

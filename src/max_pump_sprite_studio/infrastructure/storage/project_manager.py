@@ -9,9 +9,9 @@ from max_pump_sprite_studio.core.models import Project
 from max_pump_sprite_studio.infrastructure.storage.archive_loader import idle
 
 
-def demo_icon():
+def demo_icon(path=DEMO_PROJECT):
     """Read only the small preview frame, without extracting the demo bank."""
-    with ZipFile(DEMO_PROJECT) as archive:
+    with ZipFile(path) as archive:
         project = Project.load(archive.read("project.json"))
         return archive.read("sources/" + project.assets["run_1"].source + ".png")
 

@@ -1,14 +1,53 @@
 from collections import OrderedDict
+from copy import deepcopy
+from dataclasses import dataclass, field
+from pathlib import Path
 
 from PIL import Image
 from PySide6.QtCore import QAbstractListModel, QMimeData, QSize, Qt, Signal
-from PySide6.QtGui import QIcon, QPixmap
+from PySide6.QtGui import QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QAbstractItemView, QListView
 
+from max_pump_sprite_studio.core.models import Emotion, Project
+from max_pump_sprite_studio.features.rendering.render_engine import render
 from max_pump_sprite_studio.interfaces.gui.common import background, qimage
 
 
+@dataclass(frozen=True)
+class PairPreview:
+    bank: Path
+    signature: str
+    emotion: Emotion = field(compare=False)
+    groups: dict = field(compare=False)
+
+    @classmethod
+    def snapshot(cls, bank, emotion, groups):
+        # A port can use the same source twice with very different framing.
+        signature = repr((emotion.full, emotion.portrait, groups))
+        return cls(bank, signature, deepcopy(emotion), deepcopy(groups))
+
+    def image(self):
+        e = self.emotion
+        project = Project(emotions=[e], main=e.id, groups=self.groups)
+        project.sources = {a.source: "" for a in (e.full, e.portrait) if a.source}
+        pair = QImage(122, 84, QImage.Format_ARGB32_Premultiplied)
+        pair.fill(Qt.transparent)
+        with QPainter(pair) as painter:
+            for i, part in enumerate(("full", "portrait")):
+                if not getattr(e, part).source:
+                    continue
+                try:
+                    im = render(project, self.bank, part).image
+                except (OSError, ValueError, OverflowError):
+                    continue
+                im.thumbnail((60, 84))
+                painter.drawImage(i * 62 + (60 - im.width) // 2, (84 - im.height) // 2, qimage(im))
+        return pair
+
+
 def thumbnail(path):
+    if isinstance(path, PairPreview):
+        return path.image()
     with Image.open(path) as im:
         im.thumbnail((88, 84))
         return qimage(im)
@@ -48,7 +87,7 @@ class Thumbs(QAbstractListModel):
             return None
         _key, text, path, tip = self.items[index.row()]
         if role == Qt.SizeHintRole:
-            return QSize(110, 110) if isinstance(self.parent(), Gallery) else QSize(695, 90)
+            return self.parent().gridSize() if isinstance(self.parent(), Gallery) else QSize(695, 90)
         if role == Qt.DisplayRole:
             return text
         if role == Qt.ToolTipRole:
@@ -92,10 +131,10 @@ class Gallery(QListView):
         self.setFlow(QListView.LeftToRight)
         self.setMovement(QListView.Static)
         self.setWrapping(False)
-        self.setIconSize(QSize(88, 80))
-        self.setGridSize(QSize(108, 112))
+        self.setIconSize(QSize(122 if drag else 88, 84))
+        self.setGridSize(QSize(138 if drag else 108, 116))
         self.setUniformItemSizes(True)
-        self.setMinimumHeight(124)
+        self.setMinimumHeight(130)
         self.setHorizontalScrollMode(QAbstractItemView.ScrollPerPixel)
         self.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.setTextElideMode(Qt.ElideRight)

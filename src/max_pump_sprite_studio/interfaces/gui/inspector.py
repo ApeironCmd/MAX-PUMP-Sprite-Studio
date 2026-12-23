@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from max_pump_sprite_studio.core.models import MAX, PARTS, PIXEL, Transform
-from max_pump_sprite_studio.features.porting.sprite_mapper import link_asset, mapped
+from max_pump_sprite_studio.features.porting.sprite_mapper import dead_asset, link_asset
 from max_pump_sprite_studio.interfaces.gui.common import (
     button,
     col,
@@ -227,11 +227,7 @@ class Inspector(QScrollArea):
         e = w.p.emotion(w.p.main)
         if not e or not e.full.source:
             return warn(w, tr("Missing"))
-        a = mapped("dead", e.full.source)
-        a.t.mode = "frame"
-        a.effect = "cross"
-        a.edited = True
-        w.p.assets["dead"] = a
+        w.p.assets["dead"] = dead_asset(e.full.source)
         w.changed()
 
     def values(self):

@@ -25,6 +25,10 @@ def verify(app, reference):
             assert not window.windowIcon().isNull()
             assert not window.cover.pixmap().isNull()
             assert window.cover.isVisible()
+            window.akane_btn.click()
+            assert window.p and window.path is None and not window.dirty
+            assert len(window.p.emotions) == 27
+            assert len(list(export(window.p, window.bank, root).rglob("*.png"))) == 66
             window.demo_btn.click()
             assert window.p and window.path is None and not window.dirty
             assert len(window.p.emotions) == 8

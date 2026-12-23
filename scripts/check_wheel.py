@@ -25,11 +25,12 @@ def main():
         assert "max-pump-sprite-studio" in archive.read(meta + "/entry_points.txt").decode()
         banner = PACKAGE + "/assets/skeletea.png"
         demo = PACKAGE + "/assets/skeleton.mpsproject"
-        for resource in (banner, demo):
+        resources = (banner, demo, PACKAGE + "/assets/akane.mpsproject")
+        for resource in resources:
             assert archive.read(resource) == (ROOT / "src" / resource).read_bytes()
         assert all(
             n.startswith((PACKAGE + "/", meta + "/"))
-            and (n in (banner, demo) or not n.lower().endswith((".png", ".rar", ".mpsproject", ".pyc")))
+            and (n in resources or not n.lower().endswith((".png", ".rar", ".mpsproject", ".pyc")))
             for n in members
         )
         archive.extractall(work)
@@ -49,6 +50,9 @@ assert not w.windowIcon().isNull()
 assert not w.cover.pixmap().isNull()
 assert w.demo_btn.isEnabled() and w.open_demo() and w.path is None
 assert len(w.p.emotions) == 8
+assert w.akane_btn.isEnabled()
+w.akane_btn.click()
+assert len(w.p.emotions) == 27 and w.path is None
 w.close()
 """
         subprocess.run(

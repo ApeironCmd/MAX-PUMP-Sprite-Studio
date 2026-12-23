@@ -31,22 +31,34 @@ def choose_main(p, eid, force=False):
             p.assets[k] = mapped(k, e.full.source if e else "")
 
 
+def dead_asset(sid):
+    a = mapped("dead", sid)
+    a.t.mode = "frame"
+    a.effect = "cross"
+    a.edited = True
+    return a
+
+
 def link_asset(key):
     return Asset(link=MAX["links"][key], effect="cross" if key == "select" else "white", generated=True)
 
 
 def auto_port(p, bank, overwrite=False, progress=idle):
+    # Native packs and demos have independent, finished portraits.
+    native = p.kind in ("MAX-PUMP", "Demo")
+    overwrite = overwrite and not native
+
     def writable(a):
         return overwrite or (a.enabled and not (a.edited or a.source or a.link))
 
     lookup = {label.lower(): sid for sid, label in p.sources.items()}
     for i, e in enumerate(p.emotions):
         progress(i, len(p.emotions), e.name)
-        if p.kind != "MAX-PUMP" and not e.full.edited:
+        if not native and not e.full.edited:
             e.full = mapped("full", e.full.source)
         if writable(e.portrait) and e.full.source:
             e.portrait = mapped("portrait", e.full.source)
-    if p.kind != "MAX-PUMP" and (overwrite or not p.framed):
+    if not native and (overwrite or not p.framed):
         tops = []
         for i, e in enumerate(p.emotions):
             progress(i, len(p.emotions), e.name)
@@ -64,7 +76,7 @@ def auto_port(p, bank, overwrite=False, progress=idle):
             p.frame_top = p.groups["portrait"]["top"]
             p.framed = True
     if p.main:
-        choose_main(p, p.main, overwrite and p.kind != "MAX-PUMP")
+        choose_main(p, p.main, overwrite)
     for k, file in SH["mapping"].items():
         if writable(p.assets[k]) and file in lookup:
             p.assets[k] = mapped(k, lookup[file])

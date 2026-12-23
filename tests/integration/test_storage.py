@@ -3,11 +3,12 @@ import zipfile
 
 import pytest
 
-from max_pump_sprite_studio.config import DEMO_PROJECT
+from max_pump_sprite_studio.config import AKANE_PROJECT, DEMO_PROJECT
 from max_pump_sprite_studio.core.models import PIXEL, Asset, Project
 from max_pump_sprite_studio.features.exporting.exporter import export
 from max_pump_sprite_studio.features.exporting.validator import validate
 from max_pump_sprite_studio.features.porting.importer import ingest
+from max_pump_sprite_studio.features.porting.sprite_mapper import auto_port
 from max_pump_sprite_studio.features.rendering.render_engine import render
 from max_pump_sprite_studio.infrastructure.storage.project_manager import open_project
 
@@ -37,6 +38,17 @@ def test_export(tmp_path, png):
         export(p, bank, tmp_path, overwrite=True)
     assert (path / "addon.json").exists()
     assert not list(tmp_path.glob(".mps-*"))
+
+
+@pytest.mark.parametrize("demo", [AKANE_PROJECT, DEMO_PROJECT])
+def test_demo_port_preserves_composition(tmp_path, demo):
+    p = open_project(demo, tmp_path)
+    before = p.dump()
+    assert auto_port(p, tmp_path, True).dump() == before
+    if demo == AKANE_PROJECT:
+        assert len(list(p.outputs())) == len(p.sources) == 66
+        assert all(p.sources[a.source] == name for name, _, _, a in p.outputs())
+        assert all(i.level == "Info" for i in validate(p, tmp_path))
 
 
 def test_skeleton_demo(tmp_path):
