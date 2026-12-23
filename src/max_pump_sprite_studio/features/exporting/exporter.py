@@ -1,0 +1,84 @@
+import json
+import os
+import subprocess
+import tempfile
+import zipfile
+from pathlib import Path
+
+from max_pump_sprite_studio.core.models import MAX, Project
+from max_pump_sprite_studio.features.exporting.validator import validate
+from max_pump_sprite_studio.infrastructure.storage.archive_loader import component, idle, linked
+
+
+def destination(p: Project, parent: Path, kind="folder"):
+    if kind not in ("folder", "zip", "gma"):
+        raise ValueError(kind)
+    return parent / (component(p.token) + "_MAX_PUMP" + ("" if kind == "folder" else "." + kind))
+
+
+def export(p, bank, parent, kind="folder", overwrite=False, progress=idle, gmad=None):
+    parent = Path(parent).resolve(strict=True)
+    target = destination(p, parent, kind)
+
+    def check():
+        if linked(target) or target.resolve().parent != parent:
+            raise ValueError("Unsafe target")
+        if target.exists():
+            if not overwrite:
+                raise FileExistsError(target)
+            if target.is_dir() != (kind == "folder"):
+                raise ValueError("Destination type")
+
+    check()
+    with tempfile.TemporaryDirectory(dir=parent, prefix=".mps-") as work:
+        work = Path(work)
+        root = work / (p.token + "_MAX_PUMP")
+        dest = root / MAX["root"] / component(p.token)
+        issues = validate(p, bank, progress, dest)
+        errors = [i for i in issues if i.level == "Error"]
+        if errors:
+            raise ValueError("\n".join(f"{e.item}  {e.message}" for e in errors))
+        (root / "addon.json").write_text(json.dumps(p.addon, ensure_ascii=False, indent=2), encoding="utf8")
+        artifact = root
+        if kind == "zip":
+            artifact = work / "pack.zip"
+            with zipfile.ZipFile(artifact, "w") as z:
+                files = sorted(f for f in root.rglob("*") if f.is_file())
+                for i, f in enumerate(files):
+                    progress(i, len(files), f.name)
+                    z.writestr(zipfile.ZipInfo(f.relative_to(work).as_posix()), f.read_bytes())
+        elif kind == "gma":
+            artifact = work / "pack.gma"
+            if not gmad or Path(gmad).name.lower() != "gmad.exe":
+                raise ValueError("gmad.exe")
+            progress(0, 0, "gmad.exe")
+            proc = subprocess.run(
+                [str(gmad), "create", "-folder", str(root), "-out", str(artifact)],
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                check=False,
+                capture_output=True,
+                timeout=300,
+            )
+            if proc.returncode or not artifact.is_file() or not artifact.stat().st_size:
+                raise RuntimeError(
+                    (proc.stdout + proc.stderr).decode(errors="replace")[-1500:] or "gmad.exe"
+                )
+        progress(1, 1, target.name)
+        check()
+        if target.exists() and target.is_dir():
+            backups = parent / ".mps-backups"
+            if linked(backups):
+                raise ValueError("Unsafe backup folder")
+            backups.mkdir(exist_ok=True)
+            backup = backups / (target.name + "-" + work.name[5:])
+            target.rename(backup)
+            try:
+                artifact.rename(target)
+            except BaseException:
+                backup.rename(target)
+                raise
+        elif overwrite:
+            os.replace(artifact, target)
+        else:
+            artifact.rename(target)
+    return target

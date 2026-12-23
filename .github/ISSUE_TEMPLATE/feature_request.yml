@@ -1,0 +1,16 @@
+name: Предложение
+description: Предложить улучшение рабочего процесса
+title: "[Идея] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую задачу трудно решить сейчас?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Как должен работать редактор и как проверить результат?
+    validations:
+      required: true

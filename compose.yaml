@@ -1,0 +1,7 @@
+services:
+  tests:
+    build: .
+    environment:
+      QT_QPA_PLATFORM: ${QT_QPA_PLATFORM:-offscreen}
+    network_mode: none
+    init: true

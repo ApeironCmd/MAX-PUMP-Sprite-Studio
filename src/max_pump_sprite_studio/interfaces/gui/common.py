@@ -1,0 +1,305 @@
+from PIL.ImageQt import ImageQt
+from PySide6.QtCore import QEventLoop, QObject, QRunnable, Qt, QThread, QThreadPool, Signal
+from PySide6.QtGui import QIcon, QPainter, QPixmap
+from PySide6.QtSvg import QSvgRenderer
+from PySide6.QtWidgets import (
+    QComboBox,
+    QDialogButtonBox,
+    QDoubleSpinBox,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QProgressDialog,
+    QPushButton,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
+)
+
+from max_pump_sprite_studio.config import ROOT as ROOT
+
+LANG = "ru"
+WORDS = dict(
+    line.split("|", 1)
+    for line in """Court|Суд
+Voting|Голосование
+Presentation|Представление
+Core|Основные ресурсы
+Pixel scenes|Пиксельные сцены
+Emotions|Эмоции
+Sources|Исходники
+Preview|Просмотр
+Save|Сохранить
+Save as…|Сохранить как…
+Open project|Открыть проект
+New project|Новый проект
+Recent projects|Недавние проекты
+Import|Импорт
+Export|Экспорт
+Validate|Проверить
+Cancel|Отмена
+Close|Закрыть
+Apply|Применить
+Ready|Готово
+Generated|Создано
+Manually edited|Изменено вручную
+Needs review|Проверить композицию
+Missing|Нет исходника
+Optional|Необязательно
+Disabled|Отключено
+Placeholder|Заглушка
+Error|Ошибка
+Warning|Предупреждение
+Info|Информация
+Invalid token|Недопустимый токен
+Recommended token|Рекомендуются a–z, 0–9 и _
+Empty title|Пустое название
+Target exists|Назначение уже существует
+No emotions|Нет включённых эмоций
+Invalid or duplicate index|Некорректный или повторный номер
+Index gaps|Есть пропуски в номерах
+Incomplete pair|Неполная пара
+Empty or invalid canvas|Пустой или некорректный холст
+Empty pack|Нет файлов для экспорта
+Invalid name|Неверное имя
+No alpha channel|Нет альфа-канала
+Clipped pixels|Обрезаны непрозрачные пиксели
+Images|Изображений
+Undo|Отменить
+Redo|Повторить
+Full|Рост
+Portrait|Портрет
+Folder|Папка
+Source|Исходник
+Scale|Масштаб
+Rotation|Поворот
+Enable|Включить
+Disable|Отключить
+Delete|Удалить
+Duplicate|Дубликат
+Reset|Сброс
+Copy|Копировать
+Paste|Вставить
+Center|Центр
+Fit|Вписать
+Fill|Заполнить
+Left|Слева
+Right|Справа
+Top|Сверху
+Bottom|Снизу
+Color|Цвет
+Opacity|Непрозрачность
+Thickness|Толщина
+Frame|Кадр
+Onion skin|Калька
+Pixel editor|Пиксельный редактор
+Add|Добавить
+Rename|Переименовать
+Select all|Выбрать всё
+Run|Бег
+Static|Статика
+Character|Персонаж
+Project|Проект
+Settings|Настройки
+Open|Открыть
+Play|Старт
+Pause|Пауза""".splitlines()
+)
+
+
+def tr(en, ru=None):
+    return (ru or WORDS.get(en, en)) if LANG == "ru" else en
+
+
+ICONS = {
+    "open": "M3 19V5h7l3 3h8v3 M3 19l3-8h16l-3 8Z",
+    "save": "M4 3h13l4 4v14H4z M8 3v6h8V3 M8 21v-8h9v8",
+    "export": "M12 16V3m-5 5 5-5 5 5 M4 14v6h16v-6",
+    "wand": "M3 21 16 8l-3-3L0 18z M9 9l3 3 M19 2v5m-2.5-2.5h5 M19 13v6m-3-3h6 M5 2v5M2.5 4.5h5",
+    "play": "M6 4v16l14-8z",
+    "check": "M3 12l6 6L21 5",
+    "plus": "M12 4v16M4 12h16",
+    "undo": "M9 5l-6 6 6 6M3 11h11q6 0 6 8",
+    "redo": "M15 5l6 6-6 6m6-6H10q-6 0-6 8",
+    "edit": "M3 21l5-1 13-13-4-4L4 16z M14 6l4 4",
+    "layers": "M2 8l10-5 10 5-10 5z M2 12l10 5 10-5 M2 16l10 5 10-5",
+}
+
+
+def icon(name):
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="{ICONS[name]}" stroke="#e0ddfd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
+    pix = QPixmap(48, 48)
+    pix.fill(Qt.transparent)
+    paint = QPainter(pix)
+    QSvgRenderer(svg.encode()).render(paint)
+    paint.end()
+    return QIcon(pix)
+
+
+def button(text, callback=None, symbol="", style=""):
+    b = QPushButton(text)
+    if callback:
+        b.clicked.connect(lambda _: callback())
+    if symbol:
+        b.setIcon(icon(symbol))
+    if style:
+        b.setObjectName(style)
+    b.setAutoDefault(False)
+    return b
+
+
+def label(text, style=""):
+    b = QLabel(text)
+    b.setTextFormat(Qt.PlainText)
+    b.setObjectName(style)
+    return b
+
+
+def row(*items, vertical=False, pad=0, gap=5):
+    w = QWidget()
+    layout = (QVBoxLayout if vertical else QHBoxLayout)(w)
+    layout.setContentsMargins(pad, pad, pad, pad)
+    layout.setSpacing(gap)
+    for it in items:
+        if it is None:
+            layout.addStretch(1)
+        elif isinstance(it, int):
+            layout.addSpacing(it)
+        else:
+            layout.addWidget(it)
+    return w
+
+
+def col(*items, **kwargs):
+    return row(*items, vertical=True, **kwargs)
+
+
+def combo(items):
+    b = QComboBox()
+    for item in items:
+        b.addItem(item)
+    return b
+
+
+def spin(lo, hi, value=0, step=1, digits=0):
+    b = QDoubleSpinBox() if digits else QSpinBox()
+    if digits:
+        b.setDecimals(digits)
+    b.setRange(lo, hi)
+    b.setSingleStep(step)
+    b.setValue(value)
+    b.setKeyboardTracking(False)
+    return b
+
+
+def okbar(d, text=None):
+    bar = QDialogButtonBox()
+    bar.addButton(text or tr("Apply"), QDialogButtonBox.AcceptRole).setObjectName("primary")
+    bar.addButton(tr("Cancel"), QDialogButtonBox.RejectRole)
+    bar.accepted.connect(d.accept)
+    bar.rejected.connect(d.reject)
+    return bar
+
+
+def ask(parent, text):
+    return (
+        QMessageBox.question(parent, "MAX-PUMP", text, QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        == QMessageBox.Yes
+    )
+
+
+def warn(parent, text):
+    QMessageBox.warning(parent, "MAX-PUMP", str(text)[:2500])
+
+
+def qimage(im):
+    return ImageQt(im.convert("RGBA")).copy()
+
+
+class Worker(QThread):
+    tick = Signal(int, int, str)
+
+    def __init__(self, func):
+        super().__init__()
+        self.func = func
+        self.value = None
+        self.error = None
+
+    def report(self, i, n, s):
+        if self.isInterruptionRequested():
+            raise InterruptedError
+        self.tick.emit(i, n, s)
+
+    def run(self):
+        try:
+            self.value = self.func(self.report)
+        except Exception as e:  # noqa: BLE001 - forward failures to the GUI thread
+            self.error = e
+
+
+def task(parent, title, func):
+    dialog = QProgressDialog(title, tr("Cancel"), 0, 0, parent)
+    dialog.setWindowTitle("MAX-PUMP")
+    dialog.setWindowModality(Qt.ApplicationModal)
+    dialog.setMinimumWidth(370)
+    dialog.setMinimumDuration(0)
+    dialog.setAutoClose(False)
+    dialog.setAutoReset(False)
+    w = Worker(func)
+    loop = QEventLoop()
+
+    def update(i, n, s):
+        if not dialog.wasCanceled():
+            dialog.setMaximum(n)
+            dialog.setValue(i)
+            dialog.setLabelText(title + "   " + (f"{i}/{n}" if n else "") + "\n" + s[-60:])
+
+    w.tick.connect(update)
+    w.finished.connect(loop.quit)
+    dialog.canceled.connect(w.requestInterruption)
+    dialog.show()
+    w.start()
+    loop.exec()
+    w.wait()
+    dialog.close()
+    dialog.deleteLater()
+    if w.error:
+        if not isinstance(w.error, InterruptedError):
+            warn(parent, w.error)
+        return None
+    return w.value
+
+
+class Signals(QObject):
+    done = Signal(object, object)
+
+    def __init__(self):
+        super().__init__()
+        self.done.connect(self.handle, Qt.QueuedConnection)
+
+    def handle(self, callback, result):
+        callback(result)
+
+
+dispatcher = None
+
+
+class Job(QRunnable):
+    def __init__(self, func, callback):
+        super().__init__()
+        self.func = func
+        self.callback = callback
+
+    def run(self):
+        try:
+            result = self.func()
+        except Exception as e:  # noqa: BLE001 - forward failures to the GUI thread
+            result = e
+        dispatcher.done.emit(self.callback, result)
+
+
+def background(func, callback):
+    global dispatcher
+    if dispatcher is None:
+        dispatcher = Signals()
+    QThreadPool.globalInstance().start(Job(func, callback))

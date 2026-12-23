@@ -1,0 +1,30 @@
+name: Ошибка редактора
+description: Сообщить о сбое в Studio или о несовпадении при экспорте
+title: "[Ошибка] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Версия редактора, Windows и способ запуска
+      placeholder: 1.0.1, Windows 11, EXE
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Раздел
+      options: [Импорт, Редактор, Предпросмотр, Проект, Экспорт, Сборка]
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Шаги для повторения
+      description: Укажите формат и размеры. Используйте синтетический пример без личных файлов.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Что ожидали и что получили
+      description: Удалите из журнала имена пользователей и личные пути.
+    validations:
+      required: true

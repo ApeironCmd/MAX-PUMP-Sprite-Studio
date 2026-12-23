@@ -1,0 +1,52 @@
+"""Exercise the actual frozen application using a local reference archive."""
+
+import tempfile
+import traceback
+from pathlib import Path
+
+from PySide6.QtCore import QEventLoop, Qt, QTimer
+
+from max_pump_sprite_studio.features.exporting.exporter import export
+from max_pump_sprite_studio.features.porting.importer import import_character, scan
+from max_pump_sprite_studio.infrastructure.storage.project_manager import open_project, save
+from max_pump_sprite_studio.interfaces.gui.dialogs import Choose
+from max_pump_sprite_studio.interfaces.gui.main_window import Window
+
+
+def verify(app, reference):
+    with tempfile.TemporaryDirectory() as work:
+        root = Path(work)
+        window = Window(root / "settings")
+        window.setAttribute(Qt.WA_DontShowOnScreen)
+        window.resize(1360, 820)
+        window.show()
+        app.processEvents()
+        try:
+            candidates = scan(Path(reference), root)
+            dialog = Choose(window, candidates)
+            assert dialog.list.model().rowCount() == 3
+            case = next(c for c in candidates if c.kind == "Shinri Trial")
+            bank = root / "bank"
+            p = import_character(case, bank)
+            window.install_project(p, bank)
+            window.tree.setCurrentItem(window.nodes["portrait"])
+            window.inspector.x.setValue(8)
+            window.use_placeholders()
+            loop = QEventLoop()
+            window.canvas.ready.connect(loop.quit)
+            QTimer.singleShot(20000, loop.quit)
+            loop.exec()
+            assert window.canvas.image and window.canvas.image.width() == 400
+            assert window.asset().t.x == 8
+            save(p, bank, root / "test.mpsproject")
+            q = open_project(root / "test.mpsproject", root / "copy")
+            assert q.dump() == p.dump()
+            folder = export(q, root / "copy", root)
+            assert len(list(folder.rglob("*.png"))) == 48
+            return 0
+        except Exception:  # noqa: BLE001 - verification must return a nonzero exit code
+            traceback.print_exc()
+            return 1
+        finally:
+            window.dirty = False
+            window.close()

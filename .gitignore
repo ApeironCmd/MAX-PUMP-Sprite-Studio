@@ -1,0 +1,42 @@
+# Local Python and IDE state
+.venv/
+.tools/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage*
+htmlcov/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+
+# Build products and local diagnostics
+/build/
+/dist/
+/qa/
+*.log
+*.gma
+*.exe
+*.rar
+*.zip
+*.whl
+*.mpsproject
+.mps-backups/
+
+# Character packs and generated previews are private
+/references/*
+!/references/README.md
+/examples/*
+!/examples/*.py
+!/examples/README.md
+/materials/
+*.png
+*.vtf
+*.vmt

@@ -1,0 +1,1 @@
+"""MAX-PUMP Sprite Studio."""

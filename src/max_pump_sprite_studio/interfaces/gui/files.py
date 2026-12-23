@@ -1,0 +1,437 @@
+import json
+from copy import deepcopy
+from pathlib import Path
+
+from PySide6.QtCore import QThreadPool
+from PySide6.QtWidgets import QFileDialog, QInputDialog, QMenu, QMessageBox
+
+from max_pump_sprite_studio.core.models import PARTS, PIXEL, Asset, Project, uid
+from max_pump_sprite_studio.features.exporting.exporter import destination, export
+from max_pump_sprite_studio.features.exporting.validator import validate
+from max_pump_sprite_studio.features.porting.importer import import_character, ingest, scan
+from max_pump_sprite_studio.features.porting.sprite_mapper import (
+    add_pair,
+    auto_port,
+    choose_main,
+    placeholders,
+)
+from max_pump_sprite_studio.infrastructure.storage.project_manager import open_project, save
+from max_pump_sprite_studio.interfaces.gui.common import ask, background, task, tr, warn
+from max_pump_sprite_studio.interfaces.gui.dialogs import Choose, Metadata, Report
+
+
+class Files:
+    def write_settings(self):
+        tmp = self.home / (uid() + ".tmp")
+        tmp.write_text(json.dumps(self.settings, ensure_ascii=False), encoding="utf8")
+        tmp.replace(self.home / "settings.json")
+
+    def recent(self, path):
+        self.settings["recent"] = [str(path)] + [
+            f for f in self.settings.get("recent", []) if f != str(path)
+        ][:11]
+        self.write_settings()
+        self.rebuild_recent()
+
+    def can_leave(self):
+        if not self.p or not self.dirty:
+            return True
+        choice = QMessageBox.question(
+            self,
+            "MAX-PUMP",
+            tr("Save changes before closing?", "Сохранить изменения перед закрытием?"),
+            QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
+            QMessageBox.Save,
+        )
+        if choice == QMessageBox.Save:
+            return bool(self.save_file())
+        return choice == QMessageBox.Discard
+
+    def install_project(self, p, bank, path=None, clean=False):
+        if self.p and not self.can_leave():
+            return False
+        self.stop_recovery()
+        self.p = p
+        self.bank = bank
+        self.path = path
+        self.recovery = self.home / (uid() + ".autosave.mpsproject")
+        self.key = "full" if p.emotions else "hud"
+        self.eid = p.main
+        self.undo_stack = []
+        self.redo_stack = []
+        self.current = p.dump()
+        self.saved = self.current if clean else ""
+        self.dirty = not clean
+        self.stack.setCurrentIndex(1)
+        self.toolbar.setVisible(True)
+        self.search.clear()
+        self.tabs.setCurrentIndex(0)
+        self.original.setChecked(False)
+        self.canvas.reset_view()
+        self.view_scale.setValue(100)
+        self.refresh()
+        if path:
+            self.recent(path)
+        self.autosave_timer.start()
+        return True
+
+    def new(self):
+        p = Project()
+        d = Metadata(self, p)
+        if d.exec():
+            d.apply(p)
+            bank = self.tmp / uid()
+            bank.mkdir()
+            self.install_project(p, bank)
+
+    def metadata(self):
+        if not self.p:
+            return
+        d = Metadata(self, self.p)
+        if d.exec():
+            d.apply(self.p)
+            self.changed()
+
+    def save_file(self, save_as=False):
+        if not self.p:
+            return False
+        path = self.path
+        if not path or save_as:
+            name, _ = QFileDialog.getSaveFileName(
+                self, tr("Save"), str(path or "Character.mpsproject"), "MAX-PUMP (*.mpsproject)"
+            )
+            if not name:
+                return False
+            path = Path(name)
+            if path.suffix.lower() != ".mpsproject":
+                path = path.with_name(path.name + ".mpsproject")
+                if path.exists() and not ask(
+                    self, tr("Replace file?", "Заменить файл?") + "\n" + str(path)
+                ):
+                    return False
+        if not task(self, tr("Save"), lambda cb: save(self.p, self.bank, path, cb) or True):
+            return False
+        self.path = path
+        self.saved = self.current
+        self.dirty = False
+        self.stop_recovery()
+        self.recovery = self.home / (uid() + ".autosave.mpsproject")
+        self.autosave_timer.start()
+        self.recent(path)
+        self.title_update()
+        return True
+
+    def open(self, path=None, recovery=False):
+        if not path:
+            path = QFileDialog.getOpenFileName(self, tr("Open project"), "", "MAX-PUMP (*.mpsproject)")[0]
+        if not path:
+            return False
+        path = Path(path)
+        bank = self.tmp / uid()
+        if self.p and path == self.path and self.dirty:
+            if not self.can_leave():
+                return False
+            self.dirty = False
+        result = task(self, tr("Open project"), lambda cb: open_project(path, bank, cb))
+        if result:
+            return self.install_project(result, bank, None if recovery else path, not recovery)
+        if self.p:
+            self.dirty = self.current != self.saved
+        return False
+
+    def autosave(self):
+        if not self.p or not self.dirty or self.saving or self.current == self.last_auto:
+            return
+        path = self.recovery
+        bank = self.bank
+        snapshot = self.current
+        self.saving = True
+
+        def done(result):
+            self.saving = False
+            if isinstance(result, Exception):
+                self.statusBar().showMessage(str(result))
+            elif path == self.recovery:
+                self.last_auto = snapshot
+            else:
+                path.unlink(missing_ok=True)
+
+        background(lambda: save(Project.load(snapshot), bank, path), done)
+
+    def stop_recovery(self):
+        self.autosave_timer.stop()
+        if self.recovery:
+            self.recovery.unlink(missing_ok=True)
+        self.recovery = None
+        self.last_auto = ""
+
+    def recover(self):
+        for path in sorted(
+            self.home.glob("*.autosave.mpsproject"), key=lambda f: f.stat().st_mtime, reverse=True
+        ):
+            answer = QMessageBox.question(
+                self,
+                "MAX-PUMP",
+                tr("Recover an autosaved project?", "Восстановить проект из автосохранения?")
+                + "\n"
+                + str(path),
+                QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel,
+            )
+            if answer == QMessageBox.Cancel:
+                return
+            if answer == QMessageBox.No:
+                path.unlink(missing_ok=True)
+                continue
+            if self.open(path, True):
+                self.recovery = path
+                return
+
+    def closeEvent(self, event):
+        if not self.can_leave():
+            event.ignore()
+            return
+        self.autosave_timer.stop()
+        QThreadPool.globalInstance().waitForDone()
+        self.stop_recovery()
+        self.settings["sizes"] = self.split.sizes()
+        self.write_settings()
+        super().closeEvent(event)
+
+    def import_menu(self, kind=""):
+        m = QMenu(self)
+        m.addAction(
+            "ZIP  /  RAR",
+            lambda: self.import_path(
+                QFileDialog.getOpenFileName(self, tr("Import"), "", "ZIP / RAR (*.zip *.rar)")[0], kind
+            ),
+        )
+        m.addAction(
+            tr("Folder"),
+            lambda: self.import_path(QFileDialog.getExistingDirectory(self, tr("Folder")), kind),
+        )
+        m.addAction("PNG", self.png_project)
+        from PySide6.QtGui import QCursor
+
+        m.exec(QCursor.pos())
+        m.deleteLater()
+
+    def import_path(self, path, kind=""):
+        if not path:
+            return
+        found = task(self, tr("Import"), lambda cb: scan(Path(path), self.tmp, cb))
+        if found is None:
+            return
+        if not found:
+            return warn(self, tr("No PNG files found", "В паке нет PNG"))
+        found.sort(key=lambda c: c.kind != kind)
+        if len(found) > 1:
+            d = Choose(self, found)
+            if not d.exec():
+                return
+            c = found[d.list.currentIndex().row()]
+        else:
+            c = found[0]
+        bank = self.tmp / uid()
+        result = task(self, tr("Import"), lambda cb: import_character(c, bank, cb))
+        if result and self.install_project(result, bank) and result.kind != "MAX-PUMP":
+            self.check()
+
+    def png_project(self, files=None):
+        if not files:
+            files = QFileDialog.getOpenFileNames(self, tr("Import"), "", "PNG (*.png)")[0]
+        if not files:
+            return
+        from max_pump_sprite_studio.core.models import token_for
+        from max_pump_sprite_studio.features.porting.importer import natural
+
+        name = Path(files[0]).stem
+        p = Project(name=name, token=token_for(name), kind="PNG")
+        bank = self.tmp / uid()
+        bank.mkdir()
+
+        def work(cb):
+            for i, f in enumerate(sorted(files, key=natural)):
+                cb(i, len(files), str(f))
+                add_pair(p, ingest(p, bank, Path(f)))
+            return auto_port(p, bank, progress=cb)
+
+        if task(self, tr("Import"), work):
+            self.install_project(p, bank)
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event):
+        paths = [Path(u.toLocalFile()) for u in event.mimeData().urls() if u.isLocalFile()]
+        if not paths:
+            return
+        event.acceptProposedAction()
+        if all(f.suffix.lower() == ".png" for f in paths):
+            if self.p:
+                self.add_files(paths, self.tabs.currentIndex() == 0)
+            else:
+                self.png_project(paths)
+        else:
+            for path in paths:
+                if path.suffix.lower() == ".mpsproject":
+                    self.open(path)
+                else:
+                    self.import_path(path)
+
+    def replace_file(self):
+        path = QFileDialog.getOpenFileName(self, tr("Source"), "", "PNG (*.png)")[0]
+        if path:
+            self.assign(ingest(self.p, self.bank, Path(path)))
+
+    def assign(self, sid):
+        if not self.asset():
+            return
+        k = self.key
+        a = Asset(sid, edited=True)
+        if k == "white":
+            a.effect = "white"
+        if k in PARTS:
+            setattr(self.p.emotion(self.eid), k, a)
+            if k == "full" and self.eid == self.p.main:
+                choose_main(self.p, self.eid)
+        else:
+            self.p.assets[k] = a
+        self.original.setChecked(False)
+        self.changed()
+
+    def add_files(self, files=None, emotions=True):
+        if not files:
+            files = QFileDialog.getOpenFileNames(self, tr("Import"), "", "PNG (*.png)")[0]
+        if not files:
+            return
+        from max_pump_sprite_studio.features.porting.importer import natural
+
+        p = deepcopy(self.p)
+
+        def work(cb):
+            for i, f in enumerate(sorted(files, key=natural)):
+                cb(i, len(files), str(f))
+                sid = ingest(p, self.bank, Path(f))
+                if emotions:
+                    add_pair(p, sid)
+            return p
+
+        if task(self, tr("Import"), work):
+            self.p = p
+            if emotions:
+                self.eid = p.emotions[-1].id
+                self.key = "full"
+                self.search.clear()
+                self.tabs.setCurrentIndex(0)
+            self.changed()
+
+    def port(self):
+        if not self.p:
+            return
+        overwrite = False
+        if self.p.kind != "MAX-PUMP":
+            choice = QMessageBox.question(
+                self,
+                "Auto Port",
+                tr(
+                    "Replace manual assignments and framing? No keeps edits and fills gaps.",
+                    "Заменить ручные назначения и кадрирование? «Нет» сохранит правки и заполнит пропуски.",
+                ),
+                QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel,
+                QMessageBox.No,
+            )
+            if choice == QMessageBox.Cancel:
+                return
+            overwrite = choice == QMessageBox.Yes
+        clone = deepcopy(self.p)
+        result = task(self, "Auto Port", lambda cb: auto_port(clone, self.bank, overwrite, cb))
+        if result:
+            self.p = result
+            self.changed()
+            self.check()
+
+    def use_placeholders(self):
+        if not self.p.assets["pixel"].source:
+            return warn(self, tr("Missing") + " · pixel.png")
+        if all(self.p.assets[k].source for k in PIXEL[1:]):
+            return warn(self, tr("Both frames are assigned", "Оба кадра уже назначены"))
+        placeholders(self.p)
+        self.changed()
+
+    def store_image(self, im, label):
+        sid = uid()
+        im.save(self.bank / sid, format="PNG")
+        self.p.sources[sid] = label
+        return sid
+
+    def pixel_editor(self):
+        from max_pump_sprite_studio.interfaces.gui.pixel import PixelEditor
+
+        d = PixelEditor(self, self.p, self.bank, self.key if self.key in PIXEL else PIXEL[0])
+        if d.exec():
+            for i in d.modified:
+                k = PIXEL[i]
+                sid = self.store_image(d.images[i], k + "-edit.png")
+                self.p.assets[k] = Asset(sid, edited=True)
+            self.changed()
+        d.deleteLater()
+
+    def check(self, target=None):
+        if not self.p:
+            return False
+        result = task(self, tr("Validate"), lambda cb: validate(self.p, self.bank, cb, target=target))
+        if result is None:
+            return False
+        self.report_counts(result)
+        d = Report(self, result, self.p, target is not None)
+        return bool(d.exec())
+
+    def export_menu(self):
+        if not self.p:
+            return
+        options = [
+            tr("Folder"),
+            "ZIP",
+            tr("Garry’s Mod addons folder", "Папка addons Garry’s Mod"),
+            "GMA · gmad.exe",
+        ]
+        choice, ok = QInputDialog.getItem(self, tr("Export"), tr("Format", "Формат"), options, 0, False)
+        if not ok:
+            return
+        n = options.index(choice)
+        kind = ("folder", "zip", "folder", "gma")[n]
+        gmad = None
+        start = self.settings.get("out", "")
+        if n == 2:
+            start = self.settings.get(
+                "addons", r"C:\Program Files (x86)\Steam\steamapps\common\GarrysMod\garrysmod\addons"
+            )
+        if n == 3:
+            gmad = QFileDialog.getOpenFileName(
+                self, "gmad.exe", self.settings.get("gmad", ""), "gmad.exe (gmad.exe)"
+            )[0]
+            if not gmad:
+                return
+            self.settings["gmad"] = gmad
+        path = QFileDialog.getExistingDirectory(self, choice, start)
+        if not path:
+            return
+        parent = Path(path)
+        self.settings["addons" if n == 2 else "out"] = path
+        try:
+            target = destination(self.p, parent, kind)
+        except ValueError as e:
+            return warn(self, e)
+        overwrite = target.exists()
+        if overwrite and not ask(
+            self, tr("Replace the existing pack?", "Заменить существующий пак?") + "\n" + str(target)
+        ):
+            return
+        if not self.check(target):
+            return
+        result = task(
+            self, tr("Export"), lambda cb: export(self.p, self.bank, parent, kind, overwrite, cb, gmad)
+        )
+        if result:
+            QMessageBox.information(self, tr("Export"), tr("Ready") + "\n" + str(result))

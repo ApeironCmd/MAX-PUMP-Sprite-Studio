@@ -1,0 +1,25 @@
+{
+  "root":"materials/danganronpa/characters",
+  "emoji":"emoji",
+  "parts":{"full":"{n}.png","portrait":"{n}_m.png"},
+  "pattern":"^(\\d+)(_m)?\\.png$",
+  "addon":{"title":"","type":"ServerContent","tags":["roleplay"],"ignore":[]},
+  "groups":{
+    "Court":["argue"],
+    "Voting":["logo","select","dead"],
+    "Presentation":["greeting_new","greeting_splash","splash"],
+    "Core":["hud","white"],
+    "Pixel scenes":["pixel","run_1","run_2"]
+  },
+  "sizes":{
+    "full":[1300,2048],"portrait":[400,560],
+    "argue":[1920,1080],"dead":[512,512],
+    "logo":[88,88],"select":[88,88],"pixel":[128,128],
+    "run_1":[128,128],"run_2":[128,128],"greeting_new":[128,512],
+    "greeting_splash":[864,1080],"splash":[660,660],"hud":[1300,2048],"white":[1300,2048]
+  },
+  "optional":["greeting_new"],
+  "links":{"select":"logo","white":"hud"},
+  "framing":{"portrait":0.305,"logo":0.208,"greeting_new":0.40,"dead":0.29},
+  "cross":{"color":"#dc101e","width":13,"opacity":165,"x":0,"y":0,"span":33}
+}

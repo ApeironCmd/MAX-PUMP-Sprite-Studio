@@ -1,0 +1,42 @@
+[build-system]
+requires = ["uv_build==0.14.0"]
+build-backend = "uv_build"
+
+[project]
+name = "max-pump-sprite-studio"
+version = "1.0.1"
+description = "Local Shinri Trial to MAX-PUMP sprite editor for Garry's Mod"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "docs/LICENSE*.txt"]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "PySide6-Essentials==6.12.1",
+  "Pillow==13.0.0",
+  "rarfile==4.5",
+]
+
+[project.gui-scripts]
+max-pump-sprite-studio = "max_pump_sprite_studio.main:main"
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.8", "pyinstaller==6.22.3", "pyyaml>=6,<7"]
+
+[tool.uv.build-backend]
+source-include = ["docs/**/*.md", "docs/LICENSE*.txt", "tests/**/*.py", "scripts/**/*.py",
+                  "build.ps1", "studio.spec", "main.py", "requirements*.txt", "CHANGELOG.md",
+                  "uv.lock", "examples/*.py", "examples/README.md", "migrations/README.md",
+                  "references/README.md", ".python-version", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+
+[tool.ruff]
+line-length = 108
+src = ["src"]
+extend-exclude = ["qa", "references", ".tools"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
