@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="344" height="56" viewBox="0 0 344 56" role="img" aria-labelledby="title">
+  <title id="title">Скачать для Windows x64</title>
+  <defs>
+    <linearGradient id="btn"><stop stop-color="#6647cc"/><stop offset="1" stop-color="#7953e5"/></linearGradient>
+  </defs>
+  <rect x=".5" y=".5" width="343" height="55" rx="11" fill="url(#btn)" stroke="#aa94fc"/>
+  <path fill="#fff" d="M22 18l10-1.3V27H22zM34 16.4l12-1.6V27H34zM22 29h10v10.3L22 38zM34 29h12v12.2l-12-1.6z"/>
+  <text x="62" y="35" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="18">Скачать для Windows x64</text>
+  <path d="M308 17v15m-6-6 6 6 6-6m-15 9v4h18v-4" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/>
+</svg>

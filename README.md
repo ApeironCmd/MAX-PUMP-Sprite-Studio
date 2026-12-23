@@ -1,35 +1,76 @@
-# MAX-PUMP Sprite Studio
+<p align="center">
+  <img src="docs/media/banner.svg" width="100%" alt="MAX-PUMP Sprite Studio">
+</p>
 
-**Windows x64 · Python 3.12 · PySide6 · Apache-2.0**
+<p align="center">
+  <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/latest"><img src="https://img.shields.io/github/v/release/ApeironCmd/MAX-PUMP-Sprite-Studio?style=flat-square&amp;label=release&amp;labelColor=292837&amp;color=9068f8" alt="Последний релиз"></a>
+  <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ApeironCmd/MAX-PUMP-Sprite-Studio/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;labelColor=292837&amp;color=21ad8a" alt="Проверки ветки main"></a>
+  <a href="docs/installation.md"><img src="https://img.shields.io/badge/Python-3.12-5387c6?style=flat-square&amp;labelColor=292837" alt="Python 3.12 для сборки"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ApeironCmd/MAX-PUMP-Sprite-Studio?style=flat-square&amp;labelColor=292837&amp;color=7789f9" alt="Лицензия Apache-2.0"></a>
+</p>
 
-Локальный редактор персонажей для MAX-PUMP в Garry’s Mod. Преобразует Shinri Trial в структуру MAX-PUMP, открывает готовые паки и сохраняет изменения в переносимом проекте. Интерфейс на русском и английском языках. Во время работы редактора интернет не нужен.
+<p align="center">
+  <strong>Редактор спрайтов для MAX-PUMP в Garry’s Mod</strong><br>
+  Переносите персонажей из Shinri Trial, настраивайте эмоции и собирайте готовые аддоны.
+</p>
 
-## Быстрый старт
+<p align="center">
+  <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/latest/download/MAX-PUMP-Sprite-Studio-Windows-x64.exe"><img src="docs/media/download.svg" width="344" alt="Скачать последний релиз для Windows x64"></a>
+  <br>
+  <sub>Один EXE · Без установки Python · Интерфейс на русском и английском</sub>
+</p>
 
-**[Скачать для Windows x64](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/latest/download/MAX-PUMP-Sprite-Studio-Windows-x64.exe)** · [Все релизы и контрольные суммы](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases)
+<p align="center">
+  <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/latest">Последний релиз и SHA-256</a> ·
+  <a href="docs/usage.md">Руководство</a> ·
+  <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/issues/new/choose">Сообщить об ошибке</a>
+</p>
 
-Запустите скачанный EXE и перетащите папку, ZIP или RAR в окно. Для RAR понадобится WinRAR или 7-Zip. Откройте настройки персонажа, проверьте токен и композицию, затем нажмите **Проверить → Экспорт**.
+[![Главное окно Studio с деревом ресурсов, холстом, галереей эмоций и параметрами спрайта](docs/media/studio.png)](docs/media/studio.png)
 
-**Из исходников.** В корне проекта выполните команды с [uv](https://docs.astral.sh/uv/).
+## От архива до аддона
+
+1. **Откройте пак.** Перетащите папку, ZIP или RAR в окно. Если в паке несколько персонажей, выберите нужного. Для RAR понадобится WinRAR или 7-Zip.
+2. **Проверьте результат Auto Port.** При импорте Shinri Trial редактор сам соберёт пары спрайтов и назначит специальные ресурсы. Нажмите на токен над деревом, чтобы изменить имя персонажа и данные `addon.json`.
+3. **Настройте эмоции.** Переключайтесь между **Рост** и **Портрет**. У файлов `N.png` и `N_m.png` независимые настройки. Калька покажет, смещается ли персонаж при смене позы.
+4. **Нажмите «Проверить», затем «Экспорт».** Выберите папку, ZIP или каталог `garrysmod/addons`. Для сборки GMA укажите путь к локальному `gmad.exe`.
+
+> [!TIP]
+> Сохраните проект через **Ctrl+S**. Файл `.mpsproject` содержит исходники и настройки. Его можно перенести на другой компьютер без исходного архива.
+
+## Внутри редактора
+
+| Сравнение эмоций | Пиксельный редактор |
+| :---: | :---: |
+| [![Соседние портреты Orbit в окне сравнения](docs/media/compare.png)](docs/media/compare.png) | [![Редактирование кадра run_1 на сетке с палитрой и предпросмотром бега](docs/media/pixel.png)](docs/media/pixel.png) |
+| Сопоставьте две позы и выровняйте голову по общей рамке. | Нарисуйте кадры бега на сетке 128 × 128 и проверьте цикл с нужной частотой. |
+
+<details>
+<summary><strong>Как настроить портрет отдельно от ростового спрайта</strong></summary>
+
+Выберите эмоцию в галерее и откройте **Суд → Портрет**. Включите сетку, подберите масштаб и перетащите изображение мышью. Чтобы повторить кадрирование, нажмите **К выделенным** или **Ко всем** и отметьте нужные параметры.
+
+[![Кадрирование портрета 400 × 560 с направляющими и настройками группы](docs/media/portrait.png)](docs/media/portrait.png)
+
+</details>
+
+На снимках показан расширенный вариант учебного персонажа Orbit. В репозитории есть [упрощённый пример с тремя эмоциями](examples/README.md).
+
+Предпросмотр приблизительный. Если в паке нет кадров бега, их можно нарисовать, импортировать или явно выбрать статические копии. Редактор помечает такие копии как заглушки.
+
+## Запуск из исходников
+
+Для разработки нужны Python 3.12 и [uv](https://docs.astral.sh/uv/). В корне репозитория выполните команды ниже.
 
 ```powershell
 uv sync --locked
 uv run --locked python -m max_pump_sprite_studio
 ```
 
-[Установка и сборка EXE](docs/installation.md) · [Руководство редактора](docs/usage.md) · [Учебный пак Orbit](examples/README.md)
+[Установка и сборка EXE](docs/installation.md) · [Среда разработки](docs/development.md) · [Архитектура](docs/architecture.md) · [Результаты тестов](docs/testing.md) · [История версий](CHANGELOG.md)
 
-## Возможности
-
-- Импорт нескольких персонажей, естественная сортировка и автоматическое создание пар `N.png` и `N_m.png`.
-- Независимая правка роста и портрета, общая рамка группы, калька и массовые преобразования.
-- Настраиваемый крест для голосования, белый силуэт HUD и отдельный пиксельный редактор для кадров бега.
-- Автосохранение, восстановление и переносимый формат `.mpsproject` с оригиналами изображений.
-- Проверка PNG, путей и нумерации. Экспорт папкой, ZIP, в addons или через локальный `gmad.exe`.
-
-Предпросмотры приблизительные. Кадры бега нужно назначить или нарисовать вручную. Статические копии создаются только по выбору пользователя.
-
-## Структура репозитория
+<details>
+<summary><strong>Структура проекта и команды проверки</strong></summary>
 
 ```text
 .github/                     Проверки, сборка, шаблоны и Dependabot
@@ -46,8 +87,6 @@ migrations/                  Совместимость версий проек�
 docs/                        Руководства, архитектура и проверка
 ```
 
-## Разработка
-
 ```powershell
 uv run --locked pytest -q
 uv run --locked ruff check src tests scripts examples main.py
@@ -56,10 +95,10 @@ uv run --locked ruff check src tests scripts examples main.py
 
 Сценарии с закрытыми референсами пропускаются при отсутствии архива. Остальные тесты используют синтетические материалы.
 
-[Среда разработки](docs/development.md) · [Архитектура](docs/architecture.md) · [Отчёт о проверке](docs/testing.md) · [История версий](CHANGELOG.md)
+</details>
 
 ## Участие и лицензия
 
-Перед изменениями прочтите [CONTRIBUTING](CONTRIBUTING.md) и [кодекс поведения](CODE_OF_CONDUCT.md). Для конфиденциальных сообщений см. [SECURITY](SECURITY.md).
+Перед изменениями прочтите [правила участия](CONTRIBUTING.md) и [кодекс поведения](CODE_OF_CONDUCT.md). Для конфиденциальных сообщений см. [SECURITY](SECURITY.md).
 
 Собственный код проекта распространяется по [Apache License 2.0](LICENSE). Лицензия не распространяется на игры, персонажей и импортированные материалы. См. [NOTICE](NOTICE) и [сторонние компоненты](docs/third-party.md).
