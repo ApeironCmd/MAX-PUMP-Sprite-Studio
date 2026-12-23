@@ -4,8 +4,16 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from zipfile import ZipFile
 
+from max_pump_sprite_studio.config import DEMO_PROJECT
 from max_pump_sprite_studio.core.models import Project
 from max_pump_sprite_studio.infrastructure.storage.archive_loader import idle
+
+
+def demo_icon():
+    """Read only the small preview frame, without extracting the demo bank."""
+    with ZipFile(DEMO_PROJECT) as archive:
+        project = Project.load(archive.read("project.json"))
+        return archive.read("sources/" + project.assets["run_1"].source + ".png")
 
 
 def save(p: Project, bank: Path, path: Path, progress=idle):

@@ -2,8 +2,9 @@ import pytest
 from PIL import Image
 from PySide6.QtCore import QEventLoop, Qt, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QPushButton
+from PySide6.QtWidgets import QFileDialog, QPushButton
 
+from max_pump_sprite_studio.config import DEMO_PROJECT
 from max_pump_sprite_studio.core.models import Asset, Project
 from max_pump_sprite_studio.features.porting.importer import ingest
 from max_pump_sprite_studio.features.porting.sprite_mapper import add_pair, auto_port
@@ -65,6 +66,34 @@ def test_start_page(tmp_path):
                 assert w.recent_list.layout().count() == 1
     finally:
         w.close()
+
+
+def test_demo_is_an_editable_copy(tmp_path, monkeypatch):
+    _app = application()
+    template = DEMO_PROJECT.read_bytes()
+    w = Window(tmp_path / "home")
+    try:
+        w.show()
+        pause()
+        assert w.demo_btn.isVisible() and not w.demo_btn.icon().isNull()
+        QTest.mouseClick(w.demo_btn, Qt.LeftButton)
+        assert w.p and len(w.p.emotions) == 8 and w.p.kind == "Demo"
+        assert not w.dirty and w.path is None and not w.settings.get("recent")
+        initial = w.current
+        bank = w.bank
+        w.inspector.x.setValue(12)
+        assert w.dirty
+        copy = tmp_path / "edited.mpsproject"
+        monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *args: (str(copy), ""))
+        assert w.save_file() and w.path == copy
+        assert open_project(copy, tmp_path / "copy").emotions[0].full.t.x == 12
+        assert w.open_demo() and w.bank != bank and w.current == initial
+        assert w.path is None and not w.dirty and w.settings["recent"] == [str(copy)]
+        assert DEMO_PROJECT.read_bytes() == template
+    finally:
+        w.dirty = False
+        w.close()
+        pause()
 
 
 def test_edit(window, tmp_path):

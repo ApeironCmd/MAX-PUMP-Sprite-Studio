@@ -12,7 +12,14 @@ QPushButton,QToolButton {
     background:#212c37;border:1px solid #303d4b;border-radius:6px;padding:4px 8px;min-height:20px
 }
 QPushButton#ghost,QPushButton#recent {background:transparent;border-color:transparent;color:#c5d2df}
-QPushButton#recent {text-align:left;padding:4px 8px}
+QPushButton#recent {text-align:left;padding:2px 8px;min-height:18px}
+QPushButton#demo {
+    text-align:left;padding:4px 12px;min-height:48px;font-size:14px;font-weight:600;
+    background:#182939;color:#d9f4ff;border-color:#304b60
+}
+QPushButton#demo:hover {background:#21435c;border-color:#55758d}
+QPushButton#demo:pressed {background:#102332}
+QPushButton#demo:focus {border-color:#5ad7ff}
 QPushButton#start,QPushButton#import {
     text-align:left;padding:8px 12px;font-size:14px;font-weight:600;min-height:24px
 }

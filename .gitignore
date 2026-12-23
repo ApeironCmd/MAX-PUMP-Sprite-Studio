@@ -28,6 +28,7 @@ Thumbs.db
 *.zip
 *.whl
 *.mpsproject
+!/src/max_pump_sprite_studio/assets/skeleton.mpsproject
 .mps-backups/
 
 # Character packs and generated previews are private

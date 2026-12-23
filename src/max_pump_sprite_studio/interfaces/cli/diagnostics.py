@@ -25,6 +25,11 @@ def verify(app, reference):
             assert not window.windowIcon().isNull()
             assert not window.cover.pixmap().isNull()
             assert window.cover.isVisible()
+            window.demo_btn.click()
+            assert window.p and window.path is None and not window.dirty
+            assert len(window.p.emotions) == 8
+            demo_out = export(window.p, window.bank, root)
+            assert len(list(demo_out.rglob("*.png"))) == 28
             candidates = scan(Path(reference), root)
             dialog = Choose(window, candidates)
             assert dialog.list.model().rowCount() == 3

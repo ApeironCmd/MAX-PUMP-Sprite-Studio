@@ -5,6 +5,7 @@ from pathlib import Path
 
 APP_NAME = "MAX-PUMP Sprite Studio"
 ROOT = Path(__file__).resolve().parent
+DEMO_PROJECT = ROOT / "assets/skeleton.mpsproject"
 
 
 def profile(name: str) -> dict:

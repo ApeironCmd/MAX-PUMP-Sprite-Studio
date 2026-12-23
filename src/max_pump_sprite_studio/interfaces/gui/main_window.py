@@ -2,8 +2,9 @@ import json
 import tempfile
 from copy import deepcopy
 from pathlib import Path
+from zipfile import BadZipFile
 
-from PySide6.QtCore import QStandardPaths, Qt, QTimer
+from PySide6.QtCore import QSize, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -22,6 +23,7 @@ from PySide6.QtWidgets import (
 from max_pump_sprite_studio.core.models import MAX, PARTS, PIXEL, Project, uid
 from max_pump_sprite_studio.features.exporting.validator import structure
 from max_pump_sprite_studio.features.porting.sprite_mapper import add_pair, choose_main
+from max_pump_sprite_studio.infrastructure.storage.project_manager import demo_icon
 from max_pump_sprite_studio.interfaces.gui.canvas import Canvas
 from max_pump_sprite_studio.interfaces.gui.common import (
     ROOT,
@@ -136,7 +138,7 @@ class Window(Files, QMainWindow):
         self.cover.setAccessibleName("MAX-PUMP Sprite Studio")
         self.cover.setAlignment(Qt.AlignCenter)
         self.cover.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
-        self.recent_list = col(gap=4)
+        self.recent_list = col(gap=0)
         actions = col(
             label(tr("Project"), "brand"),
             button(
@@ -155,7 +157,25 @@ class Window(Files, QMainWindow):
             button(tr("Open project"), self.open, "open", "start"),
             None,
         )
-        history = col(label(tr("Recent projects"), "brand"), self.recent_list, None)
+        self.demo_btn = button(
+            tr("Open Skeleton demo", "Открыть демо со Скелетом"), self.open_demo, "play", "demo"
+        )
+        self.demo_btn.setToolTip(
+            tr(
+                "Edit poses and pixel frames, then save your own copy",
+                "Меняйте позы и пиксельные кадры, затем сохраните свою копию",
+            )
+        )
+        preview = QPixmap()
+        try:
+            if preview.loadFromData(demo_icon(), "PNG"):
+                self.demo_btn.setIcon(QIcon(preview))
+                self.demo_btn.setIconSize(QSize(48, 48))
+        except (OSError, BadZipFile, KeyError, ValueError):
+            # Keep the editor usable if optional demo data is missing from an installation.
+            self.demo_btn.setEnabled(False)
+            self.demo_btn.setToolTip(tr("Demo unavailable", "Файл демо недоступен"))
+        history = col(label(tr("Recent projects"), "brand"), self.recent_list, None, self.demo_btn)
         columns = row(actions, history, gap=40)
         columns.layout().setStretch(0, 5)
         columns.layout().setStretch(1, 6)
@@ -223,6 +243,7 @@ class Window(Files, QMainWindow):
         for text, fn in [
             (tr("New project"), self.new),
             (tr("Open project"), self.open),
+            (tr("Open Skeleton demo", "Открыть демо со Скелетом"), self.open_demo),
             (tr("Import"), self.import_menu),
             (tr("Save as…"), lambda: self.save_file(True)),
             (tr("Settings"), self.metadata),

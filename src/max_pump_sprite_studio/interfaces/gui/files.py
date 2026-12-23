@@ -5,6 +5,7 @@ from pathlib import Path
 from PySide6.QtCore import QThreadPool
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMenu, QMessageBox
 
+from max_pump_sprite_studio.config import DEMO_PROJECT
 from max_pump_sprite_studio.core.models import PARTS, PIXEL, Asset, Project, uid
 from max_pump_sprite_studio.features.exporting.exporter import destination, export
 from max_pump_sprite_studio.features.exporting.validator import validate
@@ -98,7 +99,10 @@ class Files:
         path = self.path
         if not path or save_as:
             name, _ = QFileDialog.getSaveFileName(
-                self, tr("Save"), str(path or "Character.mpsproject"), "MAX-PUMP (*.mpsproject)"
+                self,
+                tr("Save"),
+                str(path or ("Skeleton.mpsproject" if self.p.kind == "Demo" else "Character.mpsproject")),
+                "MAX-PUMP (*.mpsproject)",
             )
             if not name:
                 return False
@@ -109,6 +113,12 @@ class Files:
                     self, tr("Replace file?", "Заменить файл?") + "\n" + str(path)
                 ):
                     return False
+        if path.resolve() == DEMO_PROJECT.resolve():
+            warn(
+                self,
+                tr("Save a copy outside the demo template", "Выберите другой файл для сохранения демо"),
+            )
+            return False
         if not task(self, tr("Save"), lambda cb: save(self.p, self.bank, path, cb) or True):
             return False
         self.path = path
@@ -120,6 +130,9 @@ class Files:
         self.recent(path)
         self.title_update()
         return True
+
+    def open_demo(self):
+        return self.open(DEMO_PROJECT)
 
     def open(self, path=None, recovery=False):
         if not path:
@@ -134,7 +147,9 @@ class Files:
             self.dirty = False
         result = task(self, tr("Open project"), lambda cb: open_project(path, bank, cb))
         if result:
-            return self.install_project(result, bank, None if recovery else path, not recovery)
+            # A template is a clean, untitled document. Only the user's saved copy is recent.
+            untitled = recovery or path.resolve() == DEMO_PROJECT.resolve()
+            return self.install_project(result, bank, None if untitled else path, clean=not recovery)
         if self.p:
             self.dirty = self.current != self.saved
         return False

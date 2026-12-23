@@ -3,9 +3,12 @@ import zipfile
 
 import pytest
 
-from max_pump_sprite_studio.core.models import Asset, Project
+from max_pump_sprite_studio.config import DEMO_PROJECT
+from max_pump_sprite_studio.core.models import PIXEL, Asset, Project
 from max_pump_sprite_studio.features.exporting.exporter import export
+from max_pump_sprite_studio.features.exporting.validator import validate
 from max_pump_sprite_studio.features.porting.importer import ingest
+from max_pump_sprite_studio.features.rendering.render_engine import render
 from max_pump_sprite_studio.infrastructure.storage.project_manager import open_project
 
 
@@ -34,6 +37,18 @@ def test_export(tmp_path, png):
         export(p, bank, tmp_path, overwrite=True)
     assert (path / "addon.json").exists()
     assert not list(tmp_path.glob(".mps-*"))
+
+
+def test_skeleton_demo(tmp_path):
+    p = open_project(DEMO_PROJECT, tmp_path)
+    assert len(list(p.outputs())) == 28
+    assert not any(a.placeholder for a in p.assets.values())
+    assert p.assets["select"].link == "logo" and p.assets["white"].link == "hud"
+    issues = validate(p, tmp_path)
+    assert all(i.level == "Info" for i in issues), issues
+    frames = [render(p, tmp_path, key).image for key in PIXEL]
+    assert len({frame.tobytes() for frame in frames}) == 3
+    assert all(frame.getpixel((0, 0))[3] == 0 for frame in frames)
 
 
 def test_project_path(tmp_path):
