@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs/media/banner.svg" width="100%" alt="MAX-PUMP Sprite Studio">
+  <img src="docs/media/skeletea.png" width="100%" alt="MAX-PUMP Sprite Studio — Скелетеа на фоне ночного города">
 </p>
 
 <p align="center">
-  <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/latest"><img src="https://img.shields.io/github/v/release/ApeironCmd/MAX-PUMP-Sprite-Studio?style=flat-square&amp;label=release&amp;labelColor=292837&amp;color=9068f8" alt="Последний релиз"></a>
-  <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ApeironCmd/MAX-PUMP-Sprite-Studio/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;labelColor=292837&amp;color=21ad8a" alt="Проверки ветки main"></a>
-  <a href="docs/installation.md"><img src="https://img.shields.io/badge/Python-3.12-5387c6?style=flat-square&amp;labelColor=292837" alt="Python 3.12 для сборки"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/ApeironCmd/MAX-PUMP-Sprite-Studio?style=flat-square&amp;labelColor=292837&amp;color=7789f9" alt="Лицензия Apache-2.0"></a>
+  <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/latest"><img src="https://img.shields.io/github/v/release/ApeironCmd/MAX-PUMP-Sprite-Studio?style=flat-square&amp;label=release&amp;labelColor=09131f&amp;color=0967d8" alt="Последний релиз"></a>
+  <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ApeironCmd/MAX-PUMP-Sprite-Studio/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;labelColor=09131f" alt="Проверки ветки main"></a>
+  <a href="docs/installation.md"><img src="https://img.shields.io/badge/Python-3.12-1b608e?style=flat-square&amp;labelColor=09131f" alt="Python 3.12 для сборки"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ApeironCmd/MAX-PUMP-Sprite-Studio?style=flat-square&amp;labelColor=09131f&amp;color=365078" alt="Лицензия Apache-2.0"></a>
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
   <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/issues/new/choose">Сообщить об ошибке</a>
 </p>
 
-[![Главное окно Studio с деревом ресурсов, холстом, галереей эмоций и параметрами спрайта](docs/media/studio.png)](docs/media/studio.png)
+[![Скелетеа в полный рост на холсте Studio, галерея поз и параметры спрайта](docs/media/studio.png)](docs/media/studio.png)
 
 ## От архива до аддона
 
@@ -42,7 +42,7 @@
 
 | Сравнение эмоций | Пиксельный редактор |
 | :---: | :---: |
-| [![Соседние портреты Orbit в окне сравнения](docs/media/compare.png)](docs/media/compare.png) | [![Редактирование кадра run_1 на сетке с палитрой и предпросмотром бега](docs/media/pixel.png)](docs/media/pixel.png) |
+| [![Скелетеа в окне сравнения эмоций «Вызов» и «Спор»](docs/media/compare.png)](docs/media/compare.png) | [![Редактирование кадра run_1 на сетке с палитрой и предпросмотром бега](docs/media/pixel.png)](docs/media/pixel.png) |
 | Сопоставьте две позы и выровняйте голову по общей рамке. | Нарисуйте кадры бега на сетке 128 × 128 и проверьте цикл с нужной частотой. |
 
 <details>
@@ -54,7 +54,7 @@
 
 </details>
 
-На снимках показан расширенный вариант учебного персонажа Orbit. В репозитории есть [упрощённый пример с тремя эмоциями](examples/README.md).
+На скриншотах — **Скелетеа** из MAX-PUMP. В галерее четыре позы и три зеркальных варианта. Попробовать редактор можно на [учебном паке Orbit с тремя эмоциями](examples/README.md).
 
 Предпросмотр приблизительный. Если в паке нет кадров бега, их можно нарисовать, импортировать или явно выбрать статические копии. Редактор помечает такие копии как заглушки.
 
