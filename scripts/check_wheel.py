@@ -35,7 +35,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path.cwd()))
 from max_pump_sprite_studio.config import ROOT, profile
 from max_pump_sprite_studio.main import Window, application
-assert ROOT.parent == Path.cwd()
+# Windows runners may expose the temporary directory through an 8.3 alias.
+# Check the actual directory identity to reject imports from the checkout.
+assert ROOT.parent.samefile(Path.cwd()), (ROOT.parent, Path.cwd())
 assert profile("max_pump")["sizes"]["full"] == [1300,2048]
 app=application()
 w=Window(Path.cwd()/"settings")
