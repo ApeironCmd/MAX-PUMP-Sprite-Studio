@@ -3,7 +3,15 @@ from PIL import Image
 from PySide6.QtCore import QEventLoop, QRectF, Qt, QTimer
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QCheckBox, QFileDialog, QLabel, QMessageBox, QPushButton
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QFileDialog,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QTabWidget,
+)
 
 from max_pump_sprite_studio.config import AKANE_PROJECT, DEMO_PROJECT
 from max_pump_sprite_studio.core.models import Asset, Project
@@ -216,6 +224,101 @@ def test_preview_single_pose(window):
     assert d.pair_mode.isChecked() and not d.compare_mode.isEnabled()
     assert {"1.png", "1_m.png"} <= {b.text() for b in d.findChildren(QLabel)}
     d.deleteLater()
+
+
+def wait_for_canvas(canvas):
+    for _ in range(250):
+        pause()
+        if not canvas.busy and not canvas.queue:
+            break
+    assert not canvas.busy and not canvas.queue and canvas.image, canvas.message
+
+
+def test_small_image_controls(window):
+    w = window
+    c = w.canvas
+    before = w.p.dump()
+    w.tree.setCurrentItem(w.nodes["logo"])
+    wait_for_canvas(c)
+    original = c.image.copy()
+    assert w.icon_controls.isVisible() and c.small and w.view_scale.value() == 200
+    assert c.area().width() * c.devicePixelRatioF() == pytest.approx(176)
+    c.scale_buttons[1].click()
+    assert w.view_scale.value() == 100
+    assert c.area().width() * c.devicePixelRatioF() == pytest.approx(88)
+    c.scale_buttons["fit"].click()
+    assert c.area().width() == pytest.approx(min(c.width() - 44, c.height() - 36))
+    w.view_scale.setValue(350)
+    assert c.small_preset is None
+    c.grab()
+    assert c._scaled["sprite"][1].width() == 308
+    assert c.image == original
+    w.tree.setCurrentItem(w.nodes["select"])
+    wait_for_canvas(c)
+    assert w.icon_controls.isVisible() and c.image != original
+    w.tree.setCurrentItem(w.nodes["pixel"])
+    wait_for_canvas(c)
+    assert not w.icon_controls.isVisible() and c.pixel and not c.small
+    assert w.view_scale.value() == 100
+    w.tree.setCurrentItem(w.nodes["full"])
+    wait_for_canvas(c)
+    assert not c.small and not w.icon_controls.isVisible()
+    w.original.click()
+    wait_for_canvas(c)
+    assert c.size_hint == (64, 128) and w.icon_controls.isVisible()
+    w.original.click()
+    wait_for_canvas(c)
+    assert not c.small and w.view_scale.value() == 100
+    assert w.p.dump() == before
+
+
+def test_voting_icon_zoom(window):
+    d = Preview(window, window.p, window.bank, window.eid)
+    d.show()
+    try:
+        tabs = d.findChild(QTabWidget)
+        tabs.setCurrentIndex(1)
+        view = tabs.currentWidget().findChild(Canvas)
+        wait_for_canvas(view)
+        assert view.scale_buttons[2].isChecked() and view.zoom == 2
+        view.scale_buttons[1].click()
+        select = tabs.currentWidget().findChild(QComboBox)
+        select.setCurrentText("select")
+        wait_for_canvas(view)
+        assert view.zoom == 1 and view.scale_buttons[1].isChecked()
+        select.setCurrentText("dead")
+        for _ in range(250):
+            pause()
+            if not view.busy and not view.queue:
+                break
+        assert not view.busy and not view.queue
+        assert not view.small and not view.scale_buttons[1].isVisible()
+    finally:
+        d.close()
+
+
+@pytest.mark.parametrize("dpr", [1.0, 1.5, 2.0])
+def test_icon_native_and_enlarged(dpr):
+    _app = application()
+    c = Canvas()
+    source = Image.new("RGBA", (88, 88), (0, 0, 255, 0))
+    source.paste((255, 0, 0, 255), (0, 0, 44, 88))
+    icon = qimage(source)
+    for size in (88, 176, 88):
+        target = QImage(size, size, QImage.Format_ARGB32_Premultiplied)
+        target.setDevicePixelRatio(dpr)
+        target.fill(Qt.transparent)
+        with QPainter(target) as painter:
+            painter.setRenderHint(QPainter.SmoothPixmapTransform)
+            c._draw_layer(painter, QRectF(0, 0, size / dpr, size / dpr), icon, "sprite")
+        if size == 88:
+            assert target.pixelColor(43, 40).alpha() == 255
+            assert target.pixelColor(44, 40).alpha() == 0
+        else:
+            edge = target.pixelColor(88, 40)
+            assert 0 < edge.alpha() < 255 and edge.blue() == 0 and edge.red() == 255
+    assert icon == qimage(source)
+    c.deleteLater()
 
 
 @pytest.mark.parametrize("dpr", [1.0, 1.5, 2.0])

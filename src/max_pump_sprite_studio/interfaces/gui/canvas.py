@@ -1,12 +1,15 @@
 from copy import deepcopy
 
+from PIL import Image
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from max_pump_sprite_studio.core.models import MAX, PARTS, PIXEL
 from max_pump_sprite_studio.features.rendering.render_engine import render
-from max_pump_sprite_studio.interfaces.gui.common import background, qimage
+from max_pump_sprite_studio.interfaces.gui.common import background, button, label, qimage, row, tr
+
+SMALL_IMAGE = 256
 
 
 class Canvas(QWidget):
@@ -23,6 +26,9 @@ class Canvas(QWidget):
         self.guides = False
         self.pixel = False
         self.absolute = False
+        self.small = False
+        self.small_preset = 2
+        self.scale_buttons = {}
         self.image = self.ghost = self.box = None
         self._scaled = {}
         self.message = ""
@@ -45,7 +51,12 @@ class Canvas(QWidget):
 
     def request(self, p, bank, k, eid="", onion="", source=None):
         self.ticket += 1
-        self.size_hint = tuple(MAX["sizes"][k])
+        size = tuple(MAX["sizes"][k])
+        if self.size_hint != size and not source:
+            # Never stretch the previous frame into a new asset's aspect ratio.
+            self.image = self.ghost = self.box = None
+            self.size_hint = size
+            self.update()
         self.pixel = k in PIXEL
         # Snapshot mutable fields before a worker touches them.
         snap = deepcopy(p, {id(p.sources): p.sources, id(p.emotions): []})
@@ -54,8 +65,6 @@ class Canvas(QWidget):
 
         def work():
             if source:
-                from PIL import Image
-
                 with Image.open(bank / source) as im:
                     return (qimage(im), None, None)
             result = render(snap, bank, k, eid)
@@ -86,12 +95,14 @@ class Canvas(QWidget):
                     if isinstance(result, Exception):
                         self.image = self.box = self.ghost = None
                         self.message = str(result)[:140]
+                        self.set_small(False)
                         self.ready.emit(None)
                     else:
                         self.image, self.ghost, info = result
                         self.message = ""
                         self.box = info.box if info else None
                         self.size_hint = (self.image.width(), self.image.height())
+                        self.set_small(not self.pixel and max(self.size_hint) <= SMALL_IMAGE)
                         self.ready.emit(info)
                     self.delta = QPointF()
                     self.update()
@@ -102,11 +113,72 @@ class Canvas(QWidget):
 
         background(work, display)
 
+    def small_controls(self, show_size=False):
+        size = label("", "sub")
+        for preset, text in ((1, "1:1"), (2, "2×"), ("fit", tr("Fit"))):
+            b = button(text, lambda preset=preset: self.scale_icon(preset), style="part")
+            b.setCheckable(True)
+            self.scale_buttons[preset] = b
+        controls = row(size, *self.scale_buttons.values(), gap=4)
+        controls.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        controls.hide()
+
+        def refresh():
+            controls.setVisible(self.small)
+            size.setVisible(show_size)
+            if show_size:
+                w, h = self.size_hint
+                size.setText(f"{w} × {h} px   ")
+
+        self.ready.connect(refresh)
+        return controls
+
+    def set_scale_preset(self, preset):
+        self.small_preset = preset
+        for key, b in self.scale_buttons.items():
+            b.setChecked(key == preset)
+
+    def set_small(self, small):
+        if small != self.small:
+            self.small = small
+            self.pan = QPointF()
+            if small:
+                self.scale_icon(2 if self.fit_scale() * self.devicePixelRatioF() >= 2 else "fit")
+            else:
+                self.zoom = 1
+                self.zoomed.emit(self.zoom)
+        elif small and self.small_preset:
+            self.scale_icon(self.small_preset, recenter=False)
+
+    def scale_icon(self, preset, recenter=True):
+        if not self.small:
+            return
+        self.set_scale_preset(preset)
+        if recenter:
+            self.pan = QPointF()
+        fit = self.fit_scale() * self.devicePixelRatioF()
+        self.zoom = max(0.1, min(16, fit)) if preset == "fit" else preset
+        self.zoomed.emit(self.zoom)
+        self.update()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.small and self.small_preset:
+            self.scale_icon(self.small_preset, recenter=False)
+
+    def fit_scale(self):
+        w, h = self.size_hint
+        return min((self.width() - 44) / w, (self.height() - 36) / h)
+
     def area(self):
         w, h = self.size_hint
-        self.factor = (
-            1 if self.absolute else min((self.width() - 44) / w, (self.height() - 36) / h)
-        ) * self.zoom
+        if self.small:
+            dpr = self.devicePixelRatioF()
+            self.factor = self.zoom / dpr
+            x = (self.width() - w * self.factor) / 2 + self.pan.x()
+            y = (self.height() - h * self.factor) / 2 + self.pan.y()
+            return QRectF(round(x * dpr) / dpr, round(y * dpr) / dpr, w * self.factor, h * self.factor)
+        self.factor = (1 if self.absolute else self.fit_scale()) * self.zoom
         return QRectF(
             (self.width() - w * self.factor) / 2 + self.pan.x(),
             (self.height() - h * self.factor) / 2 + self.pan.y(),
@@ -115,12 +187,15 @@ class Canvas(QWidget):
         )
 
     def _draw_layer(self, painter, rect, image, layer):
-        # Direct bilinear drawing skips thin lines at small zoom levels. Average
-        # the source area into physical screen pixels before painting instead.
+        # Use physical screen pixels for the preview cache and keep the original
+        # available for 1:1 display, further zoom changes and editing.
         dpr = painter.device().devicePixelRatioF()
         width = max(1, round(rect.width() * dpr))
         height = max(1, round(rect.height() * dpr))
-        if self.pixel or width >= image.width() or height >= image.height():
+        enlarge = width > image.width() or height > image.height()
+        if self.pixel or (
+            enlarge and (max(image.width(), image.height()) > SMALL_IMAGE or max(width, height) > 1024)
+        ):
             self._scaled.pop(layer, None)
             painter.drawImage(rect, image)
             return
@@ -128,11 +203,19 @@ class Canvas(QWidget):
         key = (image.cacheKey(), width, height)
         cached = self._scaled.get(layer)
         if not cached or cached[0] != key:
-            premultiplied = image.convertToFormat(QImage.Format_ARGB32_Premultiplied)
-            reduced = premultiplied.scaled(width, height, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
-            self._scaled[layer] = key, reduced
+            if enlarge:
+                # Only resample small previews. Bound the allocation even at maximum zoom.
+                rgba = image.convertToFormat(QImage.Format_RGBA8888)
+                source = Image.frombytes("RGBA", (rgba.width(), rgba.height()), bytes(rgba.constBits()))
+                scaled = qimage(source.resize((width, height), Image.Resampling.LANCZOS))
+            elif (width, height) == (image.width(), image.height()):
+                scaled = image
+            else:
+                premultiplied = image.convertToFormat(QImage.Format_ARGB32_Premultiplied)
+                scaled = premultiplied.scaled(width, height, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+            self._scaled[layer] = key, scaled
         else:
-            reduced = cached[1]
+            scaled = cached[1]
 
         # Snap only the displayed copy to avoid a second filtering pass.
         target = QRectF(
@@ -141,7 +224,7 @@ class Canvas(QWidget):
             width / dpr,
             height / dpr,
         )
-        painter.drawImage(target, reduced)
+        painter.drawImage(target, scaled)
 
     def paintEvent(self, event):
         pa = QPainter(self)
@@ -183,8 +266,13 @@ class Canvas(QWidget):
                     ).translated(self.delta)
                 )
         pa.setClipping(False)
-        pa.setPen(QColor("#64798e"))
-        pa.drawRect(r)
+        pa.setPen(QPen(QColor("#64798e"), 0 if self.small else 1))
+        if self.small:
+            # Keep the outline outside the icon, including its first row and column.
+            inset = 1 / self.devicePixelRatioF()
+            pa.drawRect(r.adjusted(-inset, -inset, 0, 0))
+        else:
+            pa.drawRect(r)
         if self.message:
             pa.fillRect(self.rect(), QColor(10, 16, 22, 185))
             pa.setPen(QColor("#e5edf5"))
@@ -225,5 +313,6 @@ class Canvas(QWidget):
 
     def reset_view(self):
         self.pan = QPointF()
+        self.small = False
         self.zoom = 1
         self.update()

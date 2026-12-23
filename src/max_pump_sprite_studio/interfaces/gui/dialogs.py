@@ -339,7 +339,7 @@ class Preview(QDialog):
             v = Canvas()
             select.currentIndexChanged.connect(lambda i, v=v, keys=keys: v.request(p, bank, keys[i]))
             v.request(p, bank, keys[0])
-            tabs.addTab(col(row(select, None), v), tr(name))
+            tabs.addTab(col(row(select, None, v.small_controls(show_size=True)), v), tr(name))
         vpx = Canvas()
         vpx.absolute = True
         vpx.zoom = 3

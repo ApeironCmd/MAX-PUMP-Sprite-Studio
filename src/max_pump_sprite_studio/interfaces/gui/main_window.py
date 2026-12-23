@@ -370,6 +370,7 @@ class Window(Files, QMainWindow):
         self.clip = label("", "alert")
         self.detail = label("", "sub")
         self.detail.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.icon_controls = self.canvas.small_controls()
         self.original = button(tr("Original", "Оригинал"), self.draw, "layers")
         self.original.setToolTip(tr("Original", "Оригинал"))
         self.original.setCheckable(True)
@@ -378,7 +379,7 @@ class Window(Files, QMainWindow):
         return col(
             top,
             self.canvas,
-            row(self.detail, self.clip, pad=4),
+            row(self.detail, self.clip, self.icon_controls, pad=4),
             gap=0,
         )
 
@@ -600,6 +601,7 @@ class Window(Files, QMainWindow):
             self.canvas.request(self.p, self.bank, k, self.eid, onion)
         else:
             self.canvas.ticket += 1
+            self.icon_controls.hide()
             self.canvas.image = self.canvas.ghost = self.canvas.box = None
             self.canvas.message = tr("Add emotion", "Добавьте эмоцию")
             self.canvas.update()
@@ -620,6 +622,10 @@ class Window(Files, QMainWindow):
         self.changed(False)
 
     def zoom(self, v):
+        if self.canvas.small:
+            if v == round(self.canvas.zoom * 100):
+                return
+            self.canvas.set_scale_preset(v // 100 if v in (100, 200) else None)
         self.canvas.zoom = v / 100
         self.canvas.update()
 
