@@ -1,15 +1,17 @@
 import pytest
 from PIL import Image
-from PySide6.QtCore import QEventLoop, Qt, QTimer
+from PySide6.QtCore import QEventLoop, QRectF, Qt, QTimer
+from PySide6.QtGui import QImage, QPainter
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QFileDialog, QMessageBox, QPushButton
+from PySide6.QtWidgets import QCheckBox, QFileDialog, QLabel, QMessageBox, QPushButton
 
 from max_pump_sprite_studio.config import AKANE_PROJECT, DEMO_PROJECT
 from max_pump_sprite_studio.core.models import Asset, Project
 from max_pump_sprite_studio.features.porting.importer import ingest
 from max_pump_sprite_studio.features.porting.sprite_mapper import add_pair, auto_port
 from max_pump_sprite_studio.infrastructure.storage.project_manager import open_project
-from max_pump_sprite_studio.interfaces.gui.common import task
+from max_pump_sprite_studio.interfaces.gui.canvas import Canvas
+from max_pump_sprite_studio.interfaces.gui.common import qimage, task
 from max_pump_sprite_studio.interfaces.gui.dialogs import Metadata, Preview, Report
 from max_pump_sprite_studio.interfaces.gui.pixel import PixelEditor
 from max_pump_sprite_studio.main import Window, application
@@ -164,6 +166,94 @@ def test_empty(window):
     window.add_files([window.home.parent / "0.png"])
     assert len(window.p.emotions) == 1
     window.switch()
+
+
+def test_preview_pair_and_comparison(window):
+    p = window.p
+    p.emotions[1].enabled = False
+    p.original_indices = True
+    d = Preview(window, p, window.bank, p.emotions[2].id)
+    d.show()
+
+    def frames():
+        for _ in range(250):
+            if all(not view.busy and not view.queue for view in d.emoji_views):
+                break
+            pause()
+        result = []
+        for view in d.emoji_views:
+            assert not view.busy and not view.queue and view.image, view.message
+            image = view.image
+            result.append((image.width(), image.pixelColor(image.width() // 2, image.height() // 2).red()))
+        return result
+
+    try:
+        assert d.pair_mode.isChecked() and not d.compare_part.isVisible()
+        assert frames() == [(1300, 180), (400, 180)]
+        assert {"3.png", "3_m.png"} <= {b.text() for b in d.findChildren(QLabel)}
+        QTest.mouseClick(d.compare_mode, Qt.LeftButton)
+        assert d.compare_part.isVisible()
+        assert frames() == [(1300, 180), (1300, 100)]
+        d.compare_part.setCurrentIndex(1)
+        assert frames() == [(400, 180), (400, 100)]
+        d.pair_mode.click()
+        d.findChild(QCheckBox).click()
+        assert frames() == [(1300, 180), (400, 180)]
+        assert all(v.ghost.size() == v.image.size() for v in d.emoji_views)
+        next_pose = next(b for b in d.findChildren(QPushButton) if b.toolTip() == "Следующая поза")
+        next_pose.click()
+        assert frames() == [(1300, 100), (400, 100)]
+        d.compare_mode.click()
+        assert frames() == [(400, 100), (400, 180)]
+    finally:
+        d.close()
+
+
+def test_preview_single_pose(window):
+    for emotion in window.p.emotions[1:]:
+        emotion.enabled = False
+    d = Preview(window, window.p, window.bank, window.p.emotions[-1].id)
+    assert d.pair_mode.isChecked() and not d.compare_mode.isEnabled()
+    assert {"1.png", "1_m.png"} <= {b.text() for b in d.findChildren(QLabel)}
+    d.deleteLater()
+
+
+@pytest.mark.parametrize("dpr", [1.0, 1.5, 2.0])
+def test_downsample_display_only(dpr):
+    _app = application()
+    canvas = Canvas()
+    # One opaque red line per four columns on fully transparent blue.
+    # A single bilinear sample can miss the line entirely.
+    stripes = Image.new("RGBA", (384, 384), (0, 0, 255, 0))
+    for x in range(0, stripes.width, 4):
+        stripes.paste((255, 0, 0, 255), (x, 0, x + 1, stripes.height))
+    sprite = qimage(stripes)
+    original = sprite.copy()
+
+    def paint(source, layer="sprite", size=96):
+        target = QImage(size, size, QImage.Format_ARGB32_Premultiplied)
+        target.setDevicePixelRatio(dpr)
+        target.fill(Qt.transparent)
+        with QPainter(target) as painter:
+            painter.setRenderHint(QPainter.SmoothPixmapTransform, not canvas.pixel)
+            canvas._draw_layer(painter, QRectF(0, 0, size / dpr, size / dpr), source, layer)
+        return target
+
+    reduced = paint(sprite)
+    for x in range(reduced.width()):
+        color = reduced.pixelColor(x, 42)
+        assert 62 <= color.alpha() <= 65 and color.red() == 255 and color.blue() == 0
+    assert paint(sprite, "ghost") == reduced
+    assert sprite == original
+    assert paint(sprite, size=384).pixelColor(0, 0).alpha() == 255
+    # A different image at the same zoom must not reuse stale pixels.
+    assert paint(sprite) == reduced
+    solid = sprite.copy()
+    solid.fill(Qt.green)
+    assert paint(solid).pixelColor(0, 0).green() == 255
+    canvas.pixel = True
+    assert paint(sprite).pixelColor(0, 0).alpha() in (0, 255)
+    canvas.deleteLater()
 
 
 def test_akane_navigation_and_save_guard(tmp_path, monkeypatch):

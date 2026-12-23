@@ -9,7 +9,7 @@ from PySide6.QtCore import QEventLoop, Qt, QTimer
 from max_pump_sprite_studio.features.exporting.exporter import export
 from max_pump_sprite_studio.features.porting.importer import import_character, scan
 from max_pump_sprite_studio.infrastructure.storage.project_manager import open_project, save
-from max_pump_sprite_studio.interfaces.gui.dialogs import Choose
+from max_pump_sprite_studio.interfaces.gui.dialogs import Choose, Preview
 from max_pump_sprite_studio.interfaces.gui.main_window import Window
 
 
@@ -28,6 +28,13 @@ def verify(app, reference):
             window.akane_btn.click()
             assert window.p and window.path is None and not window.dirty
             assert len(window.p.emotions) == 27
+            preview = Preview(window, window.p, window.bank, window.eid)
+            left, right = preview.emoji_views
+            assert preview.pair_mode.isChecked() and left.size_hint == (1300, 2048)
+            assert right.size_hint == (400, 560)
+            preview.compare_mode.click()
+            assert left.size_hint == right.size_hint == (1300, 2048)
+            preview.deleteLater()
             assert len(list(export(window.p, window.bank, root).rglob("*.png"))) == 66
             window.demo_btn.click()
             assert window.p and window.path is None and not window.dirty

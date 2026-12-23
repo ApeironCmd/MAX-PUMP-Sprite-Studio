@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from max_pump_sprite_studio.core.models import MAX, PIXEL, token_for
+from max_pump_sprite_studio.core.models import MAX, PARTS, PIXEL, token_for
 from max_pump_sprite_studio.features.porting.repairs import proposals
 from max_pump_sprite_studio.interfaces.gui.canvas import Canvas
 from max_pump_sprite_studio.interfaces.gui.common import (
@@ -257,37 +257,80 @@ class Preview(QDialog):
         self.frame = 0
         emotions = [e for e in p.emotions if e.enabled]
         if emotions:
-            c = Canvas()
-            other = Canvas()
-            em = combo([f"{i + 1}   {e.name}" for i, e in enumerate(emotions)])
+            numbers = p.numbers()
+            self.pair_mode = button(tr("Sprite and icon", "Спрайт и иконка"), style="part")
+            self.compare_mode = button(tr("Compare poses", "Сравнение поз"), style="part")
+            for b in (self.pair_mode, self.compare_mode):
+                b.setCheckable(True)
+                b.setAutoExclusive(True)
+            self.pair_mode.setChecked(True)
+            if len(emotions) == 1:
+                self.compare_mode.setEnabled(False)
+                self.compare_mode.setToolTip(tr("Enable a second pose", "Включите ещё одну позу"))
+            em = combo([f"{numbers[e.id]}   {e.name}" for e in emotions])
+            em.setSizeAdjustPolicy(em.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+            em.setMinimumContentsLength(16)
             em.setCurrentIndex(next((i for i, e in enumerate(emotions) if e.id == eid), 0))
-            part = combo([tr("Full"), tr("Portrait")])
+            self.compare_part = combo([tr("Full"), tr("Portrait")])
             onion = QCheckBox(tr("Onion skin"))
+            self.emoji_views = (Canvas(), Canvas())
+            titles = [label("", "section") for _ in self.emoji_views]
+            files = [label("", "sub") for _ in self.emoji_views]
+            panels = []
+            for title, file, canvas in zip(titles, files, self.emoji_views):
+                title.setMaximumWidth(260)
+                panels.append(col(row(title, file, None), canvas, gap=2))
 
             def trial():
                 n = em.currentIndex()
-                k = ("full", "portrait")[part.currentIndex()]
-                for view, num in [(c, n), (other, (n + 1) % len(emotions))]:
-                    view.request(p, bank, k, emotions[num].id, p.main if onion.isChecked() else "")
+                compare = self.compare_mode.isChecked()
+                self.compare_part.setVisible(compare)
+                if compare:
+                    k = ("full", "portrait")[self.compare_part.currentIndex()]
+                    frames = ((emotions[n], k), (emotions[(n + 1) % len(emotions)], k))
+                else:
+                    frames = ((emotions[n], "full"), (emotions[n], "portrait"))
+                for i, (emotion, key) in enumerate(frames):
+                    caption = tr("Sprite", "Спрайт") if key == "full" else tr("Icon", "Иконка")
+                    title = titles[i]
+                    title.setText(
+                        title.fontMetrics().elidedText(emotion.name, Qt.ElideRight, title.maximumWidth())
+                        if compare
+                        else caption
+                    )
+                    title.setToolTip(emotion.name)
+                    files[i].setText(PARTS[key].format(n=numbers[emotion.id]))
+                    self.emoji_views[i].request(
+                        p, bank, key, emotion.id, p.main if onion.isChecked() else ""
+                    )
 
             def move(delta):
                 em.setCurrentIndex((em.currentIndex() + delta) % len(emotions))
 
-            for s in (em.currentIndexChanged, part.currentIndexChanged, onion.toggled):
+            for s in (
+                em.currentIndexChanged,
+                self.compare_mode.toggled,
+                self.compare_part.currentIndexChanged,
+                onion.toggled,
+            ):
                 s.connect(trial)
             tabs.addTab(
                 col(
+                    6,
                     row(
+                        self.pair_mode,
+                        self.compare_mode,
+                        8,
                         tool("prev", tr("Previous pose", "Предыдущая поза"), lambda: move(-1)),
                         em,
                         tool("next", tr("Next pose", "Следующая поза"), lambda: move(1)),
-                        part,
-                        onion,
+                        self.compare_part,
                         None,
+                        onion,
                     ),
-                    row(c, other),
+                    row(*panels),
                 ),
-                "Emoji · " + tr("Player & Court", "Игрок и Суд"),
+                "Emoji · " + tr("Player && Court", "Игрок и Суд"),
             )
             trial()
         for name in ("Voting", "Presentation"):

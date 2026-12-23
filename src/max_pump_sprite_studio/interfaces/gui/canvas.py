@@ -1,7 +1,7 @@
 from copy import deepcopy
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QBrush, QColor, QPainter, QPen, QPixmap
+from PySide6.QtGui import QBrush, QColor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from max_pump_sprite_studio.core.models import MAX, PARTS, PIXEL
@@ -24,6 +24,7 @@ class Canvas(QWidget):
         self.pixel = False
         self.absolute = False
         self.image = self.ghost = self.box = None
+        self._scaled = {}
         self.message = ""
         self.size_hint = (400, 560)
         self.origin = None
@@ -113,6 +114,35 @@ class Canvas(QWidget):
             h * self.factor,
         )
 
+    def _draw_layer(self, painter, rect, image, layer):
+        # Direct bilinear drawing skips thin lines at small zoom levels. Average
+        # the source area into physical screen pixels before painting instead.
+        dpr = painter.device().devicePixelRatioF()
+        width = max(1, round(rect.width() * dpr))
+        height = max(1, round(rect.height() * dpr))
+        if self.pixel or width >= image.width() or height >= image.height():
+            self._scaled.pop(layer, None)
+            painter.drawImage(rect, image)
+            return
+
+        key = (image.cacheKey(), width, height)
+        cached = self._scaled.get(layer)
+        if not cached or cached[0] != key:
+            premultiplied = image.convertToFormat(QImage.Format_ARGB32_Premultiplied)
+            reduced = premultiplied.scaled(width, height, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+            self._scaled[layer] = key, reduced
+        else:
+            reduced = cached[1]
+
+        # Snap only the displayed copy to avoid a second filtering pass.
+        target = QRectF(
+            round(rect.x() * dpr) / dpr,
+            round(rect.y() * dpr) / dpr,
+            width / dpr,
+            height / dpr,
+        )
+        painter.drawImage(target, reduced)
+
     def paintEvent(self, event):
         pa = QPainter(self)
         pa.fillRect(self.rect(), QColor("#0a1016"))
@@ -121,11 +151,15 @@ class Canvas(QWidget):
         pa.setClipRect(r)
         pa.setRenderHint(QPainter.SmoothPixmapTransform, not self.pixel)
         if self.image:
-            pa.drawImage(r.translated(self.delta), self.image)
+            self._draw_layer(pa, r.translated(self.delta), self.image, "sprite")
+        else:
+            self._scaled.pop("sprite", None)
         if self.ghost:
             pa.setOpacity(0.34)
-            pa.drawImage(r, self.ghost)
+            self._draw_layer(pa, r, self.ghost, "ghost")
             pa.setOpacity(1)
+        else:
+            self._scaled.pop("ghost", None)
         if self.guides:
             pa.setPen(QPen(QColor(91, 210, 255, 175), 1, Qt.DashLine))
             for f in (0.25, 0.5, 0.75):
