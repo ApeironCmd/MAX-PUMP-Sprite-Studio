@@ -2,6 +2,7 @@ import pytest
 from PIL import Image
 from PySide6.QtCore import QEventLoop, Qt, QTimer
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QPushButton
 
 from max_pump_sprite_studio.core.models import Asset, Project
 from max_pump_sprite_studio.features.porting.importer import ingest
@@ -38,6 +39,32 @@ def window(tmp_path):
     w.dirty = False
     w.close()
     pause()
+
+
+def test_start_page(tmp_path):
+    app = application()
+    w = Window(tmp_path / "home")
+    try:
+        w.show()
+        assert not app.windowIcon().isNull()
+        for width, height in ((1280, 720), (1024, 600), (1440, 900)):
+            w.resize(width, height)
+            pause()
+            assert w.stack.currentWidget() == w.start and not w.toolbar.isVisible()
+            assert not w.cover.pixmap().isNull()
+            assert w.cover.width() == w.welcome.width()
+            assert abs(w.cover.width() - 3 * w.cover.height()) <= 2
+            bottom = w.cover.geometry().bottom()
+            for b in w.welcome.findChildren(QPushButton):
+                position = b.mapTo(w.welcome, b.rect().topLeft())
+                assert position.y() > bottom
+                assert w.welcome.rect().contains(b.rect().translated(position))
+            if width == 1280:
+                w.recent(tmp_path / ("A&B" * 20 + ".mpsproject"))
+                w.switch()
+                assert w.recent_list.layout().count() == 1
+    finally:
+        w.close()
 
 
 def test_edit(window, tmp_path):

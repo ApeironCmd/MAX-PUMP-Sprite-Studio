@@ -22,6 +22,9 @@ def verify(app, reference):
         window.show()
         app.processEvents()
         try:
+            assert not window.windowIcon().isNull()
+            assert not window.cover.pixmap().isNull()
+            assert window.cover.isVisible()
             candidates = scan(Path(reference), root)
             dialog = Choose(window, candidates)
             assert dialog.list.model().rowCount() == 3

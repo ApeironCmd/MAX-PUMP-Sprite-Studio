@@ -23,6 +23,7 @@ from max_pump_sprite_studio.interfaces.gui.common import (
     okbar,
     row,
     spin,
+    tool,
     tr,
     warn,
 )
@@ -35,11 +36,12 @@ class Inspector(QScrollArea):
         self.loading = True
         self.clipboard = None
         self.setWidgetResizable(True)
-        self.setMinimumWidth(284)
+        self.setMinimumWidth(308)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         pane = QWidget()
         layout = QVBoxLayout(pane)
-        layout.setSpacing(7)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(8)
         add = layout.addWidget
         self.title = label("", "brand")
         self.status = label("", "sub")
@@ -51,8 +53,10 @@ class Inspector(QScrollArea):
         self.source.setMinimumWidth(60)
         self.source.setSizeAdjustPolicy(self.source.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.source.activated.connect(self.assign)
-        add(label(tr("Source").upper(), "section"))
-        add(row(self.source, button("+", w.replace_file)))
+        add(label(tr("Source"), "section"))
+        replace = tool("plus", tr("Replace source", "Заменить исходник"), w.replace_file)
+        replace.setFixedWidth(36)
+        add(row(self.source, replace))
         self.link = QCheckBox()
         self.link.clicked.connect(self.toggle_link)
         add(self.link)
@@ -64,13 +68,13 @@ class Inspector(QScrollArea):
         self.generate = button(tr("Generate from portrait", "Создать из основной эмоции"), self.dead)
         add(self.generate)
         self.pixels = col(
-            button(tr("Pixel editor"), w.pixel_editor, "edit", "primary"),
+            button(tr("Pixel editor"), w.pixel_editor, "pixel"),
             button(
                 tr("Copy static to missing frames", "Заполнить пропуски заглушками"), w.use_placeholders
             ),
         )
         add(self.pixels)
-        add(label(tr("TRANSFORM", "ПРЕОБРАЗОВАНИЕ"), "section"))
+        add(label(tr("Transform", "Преобразование"), "section"))
         self.mode = combo([tr("Fit"), tr("Fill"), tr("Frame"), tr("Bottom"), "1 ∶ 1"])
         self.mode.activated.connect(self.preset)
         self.modes = ["fit", "fill", "frame", "bottom", "actual"]
@@ -84,8 +88,8 @@ class Inspector(QScrollArea):
             b.valueChanged.connect(self.values)
         add(row(self.mode, self.scale))
         add(row(label("X"), self.x, label("Y"), self.y))
-        self.h = button("↔", self.values)
-        self.v = button("↕", self.values)
+        self.h = tool("horizontal", tr("Flip horizontally", "Отразить по горизонтали"), self.values)
+        self.v = tool("vertical", tr("Flip vertically", "Отразить по вертикали"), self.values)
         self.h.setCheckable(True)
         self.v.setCheckable(True)
         add(row(label(tr("Rotation")), self.angle, self.h, self.v))
@@ -105,7 +109,7 @@ class Inspector(QScrollArea):
             )
         )
         self.batch = col(
-            label(tr("EMOTION GROUP", "ГРУППА ЭМОЦИЙ"), "section"),
+            label(tr("Emotion group", "Группа эмоций"), "section"),
             button(tr("Group settings", "Общая рамка и положение"), self.group),
             row(
                 button(tr("Apply to selection", "К выделенным"), lambda: self.ask_fields(False)),
@@ -116,7 +120,7 @@ class Inspector(QScrollArea):
         self.tip = label(
             tr(
                 "Drag to move · Wheel to zoom\nMiddle button to pan",
-                "Тяните мышью для сдвига\nКолесо меняет вид · СКМ сдвигает вид",
+                "Перетащите спрайт мышью\nКолесо — масштаб, зажатое колесо — сдвиг холста",
             ),
             "sub",
         )

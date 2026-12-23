@@ -23,9 +23,11 @@ def main():
         assert "License-Expression: Apache-2.0" in archive.read(meta + "/METADATA").decode()
         assert archive.read(meta + "/licenses/LICENSE").split() == (ROOT / "LICENSE").read_bytes().split()
         assert "max-pump-sprite-studio" in archive.read(meta + "/entry_points.txt").decode()
+        banner = PACKAGE + "/assets/skeletea.png"
+        assert archive.read(banner) == (ROOT / "src" / banner).read_bytes()
         assert all(
             n.startswith((PACKAGE + "/", meta + "/"))
-            and not n.endswith((".png", ".rar", ".mpsproject", ".pyc"))
+            and (n == banner or not n.lower().endswith((".png", ".rar", ".mpsproject", ".pyc")))
             for n in members
         )
         archive.extractall(work)
@@ -42,6 +44,7 @@ assert profile("max_pump")["sizes"]["full"] == [1300,2048]
 app=application()
 w=Window(Path.cwd()/"settings")
 assert not w.windowIcon().isNull()
+assert not w.cover.pixmap().isNull()
 w.close()
 """
         subprocess.run(

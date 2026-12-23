@@ -4,7 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from PySide6.QtCore import QStandardPaths, Qt, QTimer
-from PySide6.QtGui import QColor, QIcon, QKeySequence, QShortcut
+from PySide6.QtGui import QColor, QFont, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox,
     QInputDialog,
@@ -29,9 +29,11 @@ from max_pump_sprite_studio.interfaces.gui.common import (
     button,
     col,
     combo,
+    icon,
     label,
     row,
     spin,
+    tool,
     tr,
     warn,
 )
@@ -49,6 +51,7 @@ class Window(Files, QMainWindow):
         self.setWindowIcon(QIcon(str(ROOT / "assets/studio.svg")))
         self.setAcceptDrops(True)
         self.resize(1380, 870)
+        self.banner = QPixmap(str(ROOT / "assets/skeletea.png"))
         self.session = tempfile.TemporaryDirectory(prefix="mps-", ignore_cleanup_errors=True)
         self.tmp = Path(self.session.name)
         self.home = home or Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation))
@@ -101,13 +104,13 @@ class Window(Files, QMainWindow):
         self.middle.addWidget(self.editor())
         self.middle.addWidget(self.galleries())
         self.middle.setStretchFactor(0, 1)
-        self.middle.setSizes([545, 203])
+        self.middle.setSizes([544, 216])
         self.middle.setChildrenCollapsible(False)
         self.inspector = Inspector(self)
         self.split.addWidget(self.sidebar())
         self.split.addWidget(self.middle)
         self.split.addWidget(self.inspector)
-        self.split.setSizes(self.settings.get("sizes", [208, 846, 326]))
+        self.split.setSizes(self.settings.get("sizes", [224, 812, 344]))
         self.split.setStretchFactor(1, 1)
         self.split.setChildrenCollapsible(False)
         self.stack.addWidget(self.split)
@@ -129,67 +132,90 @@ class Window(Files, QMainWindow):
         return button("EN" if common.LANG == "ru" else "RU", self.switch, style="ghost")
 
     def start_page(self):
-        logo = label("")
-        logo.setPixmap(self.windowIcon().pixmap(62, 62))
+        self.cover = label("")
+        self.cover.setAccessibleName("MAX-PUMP Sprite Studio")
+        self.cover.setAlignment(Qt.AlignCenter)
+        self.cover.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
         self.recent_list = col(gap=4)
-        self.recent_list.setFixedWidth(355)
         actions = col(
-            *[
-                button(text, fn, symbol, "start")
-                for text, fn, symbol in [
-                    (
-                        tr("Import Shinri Trial", "Импорт Shinri Trial"),
-                        lambda: self.import_menu("Shinri Trial"),
-                        "wand",
-                    ),
-                    (
-                        tr("Import MAX-PUMP", "Импорт MAX-PUMP"),
-                        lambda: self.import_menu("MAX-PUMP"),
-                        "layers",
-                    ),
-                    (tr("New project"), self.new, "plus"),
-                    (tr("Open project"), self.open, "open"),
-                ]
-            ],
-            gap=9,
+            label(tr("Project"), "brand"),
+            button(
+                tr("Import Shinri Trial", "Импорт Shinri Trial"),
+                lambda: self.import_menu("Shinri Trial"),
+                "port",
+                "import",
+            ),
+            button(
+                tr("Import MAX-PUMP", "Импорт MAX-PUMP"),
+                lambda: self.import_menu("MAX-PUMP"),
+                "layers",
+                "start",
+            ),
+            button(tr("New project"), self.new, "plus", "start"),
+            button(tr("Open project"), self.open, "open", "start"),
+            None,
         )
-        actions.setFixedWidth(350)
-        panel = col(
+        history = col(label(tr("Recent projects"), "brand"), self.recent_list, None)
+        columns = row(actions, history, gap=40)
+        columns.layout().setStretch(0, 5)
+        columns.layout().setStretch(1, 6)
+        self.welcome = col(
+            self.cover,
+            columns,
             row(
-                logo,
-                12,
-                col(label("MAX-PUMP", "section"), label("Sprite Studio", "hero"), gap=0),
+                label(
+                    tr(
+                        "Drop a folder, ZIP, RAR, PNG or .mpsproject here",
+                        "Перетащите сюда папку, ZIP, RAR, PNG или .mpsproject",
+                    ),
+                    "sub",
+                ),
                 None,
                 self.lang_button(),
             ),
-            28,
-            row(
-                col(label(tr("Project").upper(), "section"), actions, None),
-                40,
-                col(label(tr("Recent projects").upper(), "section"), self.recent_list, None),
-            ),
-            24,
-            label(
-                tr(
-                    "Drop a folder, ZIP, RAR, PNG or .mpsproject here",
-                    "Перетащите сюда папку, ZIP, RAR, PNG или .mpsproject",
-                ),
-                "sub",
-            ),
+            gap=20,
         )
-        return col(None, row(None, panel, None), None)
+        page = col(None, row(None, self.welcome, None), None, gap=0)
+        page.setObjectName("home")
+        self.size_cover()
+        return page
+
+    def size_cover(self):
+        width = max(600, min(912, self.width() - 64, (self.height() - 340) * 3))
+        if (
+            self.welcome.width() == width
+            and not self.cover.pixmap().isNull()
+            and self.cover.pixmap().devicePixelRatio() == self.devicePixelRatioF()
+        ):
+            return
+        self.welcome.setFixedWidth(width)
+        self.cover.setFixedHeight(width // 3)
+        if not self.banner.isNull():
+            ratio = self.devicePixelRatioF()
+            pix = self.banner.scaledToWidth(round(width * ratio), Qt.SmoothTransformation)
+            pix.setDevicePixelRatio(ratio)
+            self.cover.setPixmap(pix)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not self.p and hasattr(self, "cover"):
+            self.size_cover()
 
     def rebuild_recent(self):
         layout = self.recent_list.layout()
         while layout.count():
             layout.takeAt(0).widget().deleteLater()
         for path in self.settings.get("recent", [])[:5]:
-            b = button(Path(path).name[:38], lambda path=path: self.open(path), "open", "ghost")
+            title = Path(path).name
+            b = button("", lambda path=path: self.open(path), "clock", "recent")
+            b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+            b.setText(b.fontMetrics().elidedText(title, Qt.ElideMiddle, 244).replace("&", "&&"))
             b.setToolTip(path)
-            b.setStyleSheet("text-align:left;padding:8px")
             layout.addWidget(b)
         if not layout.count():
-            layout.addWidget(label(tr("No recent projects", "Пока нет сохранённых проектов"), "sub"))
+            hint = label(tr("Saved projects will appear here", "Здесь появятся сохранённые проекты"), "sub")
+            hint.setWordWrap(True)
+            layout.addWidget(hint)
 
     def topbar(self):
         file = button(tr("Project"), style="ghost")
@@ -204,12 +230,14 @@ class Window(Files, QMainWindow):
             m.addAction(text, lambda checked=False, fn=fn: fn())
         file.setMenu(m)
         logo = label("")
-        logo.setPixmap(self.windowIcon().pixmap(30, 30))
-        self.undo_btn = button("", lambda: self.history(False), "undo", "ghost")
+        logo.setPixmap(self.windowIcon().pixmap(36, 36))
+        self.undo_btn = tool("undo", tr("Undo"), lambda: self.history(False))
         self.undo_btn.setToolTip(tr("Undo") + "   Ctrl+Z")
-        self.redo_btn = button("", lambda: self.history(True), "redo", "ghost")
+        self.redo_btn = tool("redo", tr("Redo"), lambda: self.history(True))
         self.redo_btn.setToolTip(tr("Redo") + "   Ctrl+Y")
-        return row(
+        for control in (self.undo_btn, self.redo_btn):
+            control.setObjectName("ghost")
+        bar = row(
             logo,
             label("MAX-PUMP", "brand"),
             8,
@@ -217,30 +245,41 @@ class Window(Files, QMainWindow):
             self.undo_btn,
             self.redo_btn,
             None,
-            button(tr("Save"), self.save_file, "save"),
-            button("Auto Port", self.port, "wand"),
-            button(tr("Preview"), self.preview, "play"),
-            button(tr("Validate"), self.check, "check"),
+            button(tr("Save"), self.save_file, "save", "ghost"),
+            button("Auto Port", self.port, "port", "ghost"),
+            button(tr("Preview"), self.preview, "play", "ghost"),
+            button(tr("Validate"), self.check, "check", "ghost"),
             button(tr("Export"), self.export_menu, "export", "primary"),
             self.lang_button(),
-            pad=9,
+            pad=8,
+            gap=4,
         )
+        bar.setObjectName("toolbar")
+        return bar
 
     def sidebar(self):
         self.name_btn = button("", self.metadata, "edit")
         self.name_btn.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
-        self.tree.setIndentation(12)
+        self.tree.setIndentation(24)
         self.tree.setRootIsDecorated(False)
         self.tree.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.nodes = {}
+        icons = {
+            "Court": "court",
+            "Voting": "vote",
+            "Presentation": "frame",
+            "Core": "layers",
+            "Pixel scenes": "pixel",
+        }
         for group, keys in MAX["groups"].items():
-            parent = QTreeWidgetItem(self.tree, [tr(group).upper()])
-            parent.setForeground(0, QColor("#ab9dea"))
+            parent = QTreeWidgetItem(self.tree, [tr(group)])
+            parent.setForeground(0, QColor("#a1b3c5"))
+            parent.setIcon(0, icon(icons[group], "#a1b3c5"))
             f = parent.font(0)
-            f.setBold(True)
-            f.setPointSize(9)
+            f.setWeight(QFont.DemiBold)
+            f.setPixelSize(13)
             parent.setFont(0, f)
             parent.setFlags(Qt.ItemIsEnabled)
             for k in (["full", "portrait"] if group == "Court" else []) + keys:
@@ -249,8 +288,8 @@ class Window(Files, QMainWindow):
                 self.nodes[k] = item
             parent.setExpanded(True)
         self.tree.currentItemChanged.connect(self.tree_change)
-        side = col(self.name_btn, self.tree, button(tr("Pixel editor"), self.pixel_editor, "edit"), pad=7)
-        side.setMinimumWidth(178)
+        side = col(self.name_btn, self.tree, button(tr("Pixel editor"), self.pixel_editor, "pixel"), pad=8)
+        side.setMinimumWidth(200)
         return side
 
     def tree_change(self, item, previous):
@@ -289,11 +328,11 @@ class Window(Files, QMainWindow):
         self.original.setCheckable(True)
         return col(
             row(
-                self.caption, None, self.original, self.guides, self.onion, self.bg, self.view_scale, pad=4
+                self.caption, None, self.original, self.guides, self.onion, self.bg, self.view_scale, pad=8
             ),
             self.canvas,
             row(self.detail, self.clip, pad=4),
-            gap=1,
+            gap=0,
         )
 
     def galleries(self):
@@ -302,7 +341,7 @@ class Window(Files, QMainWindow):
         self.sources = Gallery()
         self.search = QLineEdit()
         self.search.setPlaceholderText(tr("Name or number", "Имя или номер"))
-        self.search.setMaximumWidth(185)
+        self.search.setMaximumWidth(184)
         self.search.textChanged.connect(self.fill_gallery)
         self.gallery.selectionModel().currentChanged.connect(self.gallery_click)
         self.gallery.clicked.connect(self.gallery_click)
@@ -318,8 +357,9 @@ class Window(Files, QMainWindow):
             button(tr("Add"), self.add_files, "plus"),
             button(tr("Main", "Основная"), self.make_main),
             button(tr("Duplicate"), lambda: self.edit_selection("Duplicate")),
-            button(tr("Actions ▾", "Действия…"), self.emo_menu),
+            button(tr("Actions…", "Действия…"), self.emo_menu),
             None,
+            pad=8,
         )
         self.tabs.addTab(col(bar, self.gallery, gap=0), tr("Emotions"))
         self.tabs.addTab(
@@ -329,6 +369,7 @@ class Window(Files, QMainWindow):
                     button(tr("Assign", "Назначить"), self.assign_selected),
                     button(tr("Add emotion", "Добавить эмоцию"), self.source_emotion),
                     None,
+                    pad=8,
                 ),
                 self.sources,
                 gap=0,
@@ -363,11 +404,11 @@ class Window(Files, QMainWindow):
             hue = {
                 "Missing": "#eb9c89",
                 "Placeholder": "#ecbf79",
-                "Disabled": "#787887",
-                "Optional": "#888896",
+                "Disabled": "#8b9bac",
+                "Optional": "#a1b3c5",
                 "Manually edited": "#7ed8ba",
                 "Needs review": "#ebc48e",
-            }.get(status, "#dddde7")
+            }.get(status, "#e5edf5")
             it.setForeground(0, QColor(hue))
         if reload:
             self.fill_gallery()
@@ -381,7 +422,7 @@ class Window(Files, QMainWindow):
 
     def report_counts(self, issues, preliminary=False):
         count = len(self.p.numbers())
-        msg = f"{self.p.kind}     /     {tr('Emotions')}  {count}  ·  {len(self.p.emotions)}      "
+        msg = f"{self.p.kind}     /     {tr('Emotions')}  {count}/{len(self.p.emotions)}      "
         msg += tr("Structure", "Структура") if preliminary else tr("Validation", "Проверка")
         for level in ("Error", "Warning"):
             msg += f"    {tr(level)}   {sum(i.level == level for i in issues)}"

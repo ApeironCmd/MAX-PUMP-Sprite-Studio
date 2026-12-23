@@ -63,9 +63,13 @@ class Thumbs(QAbstractListModel):
 
             def got(result):
                 self.waiting.discard(path)
-                self.cache[path] = (
-                    QIcon() if isinstance(result, Exception) else QIcon(QPixmap.fromImage(result))
-                )
+                icon = QIcon()
+                if not isinstance(result, Exception):
+                    pixmap = QPixmap.fromImage(result)
+                    icon.addPixmap(pixmap)
+                    # Keep sprite colors intact when Qt highlights the selected item.
+                    icon.addPixmap(pixmap, QIcon.Selected)
+                self.cache[path] = icon
                 if len(self.cache) > 220:
                     self.cache.popitem(last=False)
                 try:
@@ -89,7 +93,7 @@ class Gallery(QListView):
         self.setMovement(QListView.Static)
         self.setWrapping(False)
         self.setIconSize(QSize(88, 80))
-        self.setGridSize(QSize(114, 113))
+        self.setGridSize(QSize(108, 112))
         self.setUniformItemSizes(True)
         self.setMinimumHeight(124)
         self.setHorizontalScrollMode(QAbstractItemView.ScrollPerPixel)

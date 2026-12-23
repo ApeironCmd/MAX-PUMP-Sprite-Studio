@@ -1,16 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="344" height="56" viewBox="0 0 344 56" role="img" aria-labelledby="title">
   <title id="title">Скачать для Windows x64</title>
-  <defs>
-    <linearGradient id="ink" x2="1" y2=".35">
-      <stop stop-color="#102946"/><stop offset=".65" stop-color="#060f1b"/><stop offset="1" stop-color="#082554"/>
-    </linearGradient>
-    <linearGradient id="sky">
-      <stop stop-color="#167eff"/><stop offset="1" stop-color="#53f6ff"/>
-    </linearGradient>
-  </defs>
-  <rect x="1" y="1" width="342" height="54" rx="9" fill="url(#ink)" stroke="url(#sky)" stroke-width="2"/>
-  <path fill="#52eeff" d="M19 18l10-1.3V27H19zM31 16.4l12-1.6V27H31zM19 29h10v10.3L19 38zM31 29h12v12.2l-12-1.6z"/>
-  <text x="171" y="34" text-anchor="middle" fill="#fcf9f2" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="17">Скачать для Windows x64</text>
-  <path d="M304 1h30q9 0 9 9v36q0 9-9 9h-43z" fill="#51eafb"/>
-  <path d="M318 17v15m-6-6 6 6 6-6m-15 9v4h18v-4" fill="none" stroke="#05162a" stroke-linecap="square" stroke-width="2.6"/>
+  <rect x=".5" y=".5" width="343" height="55" rx="8" fill="#5ad7ff" stroke="#1b99c6"/>
+  <path fill="#061a26" d="M22 18l10-1.3V27H22zM34 16.4l12-1.6V27H34zM22 29h10v10.3L22 38zM34 29h12v12.2l-12-1.6z"/>
+  <text x="172" y="34" text-anchor="middle" fill="#061a26" font-family="Segoe UI, Arial, sans-serif" font-weight="600" font-size="17">Скачать для Windows x64</text>
+  <path d="M310 17v15m-6-6 6 6 6-6m-15 9v4h18v-4" fill="none" stroke="#061a26" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
 </svg>

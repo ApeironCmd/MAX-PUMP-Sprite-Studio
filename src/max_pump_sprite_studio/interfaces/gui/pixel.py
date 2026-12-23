@@ -23,6 +23,7 @@ from max_pump_sprite_studio.interfaces.gui.common import (
     qimage,
     row,
     spin,
+    tool,
     tr,
     warn,
 )
@@ -47,11 +48,11 @@ class Grid(QWidget):
         self.area = QRect((self.width() - n) // 2, (self.height() - n) // 2, n, n)
         self.step = step
         pa.translate(self.area.topLeft())
-        pa.fillRect(0, 0, n, n, QColor("#373742"))
+        pa.fillRect(0, 0, n, n, QColor("#303942"))
         for i in range(0, n, step * 8):
             for j in range(0, n, step * 8):
-                pa.fillRect(i, j, step * 4, step * 4, QColor("#494956"))
-                pa.fillRect(i + step * 4, j + step * 4, step * 4, step * 4, QColor("#494956"))
+                pa.fillRect(i, j, step * 4, step * 4, QColor("#404952"))
+                pa.fillRect(i + step * 4, j + step * 4, step * 4, step * 4, QColor("#404952"))
         if d.onion.isChecked():
             pa.setOpacity(0.32)
             pa.drawImage(QRect(0, 0, n, n), qimage(d.images[(d.idx - 1) % 3]))
@@ -154,6 +155,7 @@ class PixelEditor(QDialog):
         palette = QWidget()
         layout = QGridLayout(palette)
         layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
         for i, c in enumerate(
             [
                 "13131a",
@@ -172,7 +174,7 @@ class PixelEditor(QDialog):
         ):
             b = button("", lambda c=c: self.set_color(QColor("#" + c).getRgb()))
             b.setStyleSheet("background:#" + c)
-            b.setFixedSize(33, 28)
+            b.setFixedSize(32, 32)
             layout.addWidget(b, i // 6, i % 6)
         self.fps = spin(1, 60, 6)
         self.preview = label("")
@@ -199,8 +201,12 @@ class PixelEditor(QDialog):
                 self.lines,
                 self.onion,
                 None,
-                button("↔", lambda: self.flip(True)),
-                button("↕", lambda: self.flip(False)),
+                tool(
+                    "horizontal",
+                    tr("Flip horizontally", "Отразить по горизонтали"),
+                    lambda: self.flip(True),
+                ),
+                tool("vertical", tr("Flip vertically", "Отразить по вертикали"), lambda: self.flip(False)),
             ),
         )
         panel = col(
@@ -214,7 +220,7 @@ class PixelEditor(QDialog):
             row(label("FPS"), self.fps),
             None,
         )
-        panel.setFixedWidth(238)
+        panel.setFixedWidth(240)
         v = QVBoxLayout(self)
         v.addWidget(row(tools, panel, gap=12))
         v.addWidget(okbar(self))

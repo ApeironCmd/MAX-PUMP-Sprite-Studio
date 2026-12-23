@@ -2,7 +2,7 @@
 
 ## Готовое приложение
 
-Для Windows x64 достаточно запустить `MAX-PUMP Sprite Studio.exe`. В локальной сборке он находится в `dist`. Программа не требует системного Python. Для RAR установите WinRAR с UnRAR.exe или полный 7-Zip. Для экспорта GMA укажите путь к установленному `gmad.exe`.
+Для Windows x64 скачайте [готовый EXE](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/latest/download/MAX-PUMP-Sprite-Studio-Windows-x64.exe) и запустите его. Путь при локальной сборке — `dist/MAX-PUMP Sprite Studio.exe`. Программа не требует системного Python. Для RAR установите WinRAR с UnRAR.exe или полный 7-Zip. Для экспорта GMA укажите путь к установленному `gmad.exe`.
 
 [Основные операции](usage.md) и [учебный пример](../examples/README.md).
 

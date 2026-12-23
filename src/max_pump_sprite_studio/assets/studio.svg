@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#8061f7"/><path fill="#fff" d="M8 46V18h9l8 13 8-13h14l9 8v10l-8 8H37v-8h8l3-3v-4l-3-3h-5v21h-8V33l-7 11-8-11v13z"/><path d="M40 48h14v4H40z" fill="#2af5bc"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">
+  <title>MAX-PUMP Sprite Studio</title>
+  <g stroke="#060e18" stroke-linejoin="round" stroke-width="2.6">
+    <path fill="#f3f1ea" d="M7 27Q4 17 13 10C21 2 39 1 50 8C61 15 64 30 55 38Q51 42 44 43L41 49L24 62L14 56L16 51L25 53L32 46L31 36L25 37L24 44L5 44L6 36L3 33Z"/>
+    <path fill="#94acbd" stroke="none" d="M43 40C57 36 61 24 52 13C59 27 48 32 41 29Q39 23 43 18C36 22 35 33 43 40M21 57L33 52L24 60Z"/>
+    <path fill="#060e18" stroke="none" d="M6 34L10 28L12 35ZM15 20C19 14 29 14 33 20C37 27 31 33 23 33C16 33 12 28 15 20M29 36Q36 30 43 34L39 40L38 47L33 51L33 39ZM9 45V39H11V45ZM15 45V39H17V45ZM20 45V39H22V45Z"/>
+    <path fill="#0871ff" stroke="none" d="M25 14C19 20 18 23 18 26A6 6 0 0 0 30 26L28 21L26 23Q24 20 25 14Z"/>
+    <path fill="#65edff" stroke="none" d="M24 23Q17 31 24 31Q29 31 24 23"/>
+  </g>
+</svg>

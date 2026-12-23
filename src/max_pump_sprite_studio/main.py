@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QThreadPool, QTimer
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from max_pump_sprite_studio.config import APP_NAME, ROOT
@@ -14,6 +15,7 @@ def application():
     app.setApplicationName(APP_NAME)
     QThreadPool.globalInstance().setMaxThreadCount(3)
     app.setStyle("Fusion")
+    app.setWindowIcon(QIcon(str(ROOT / "assets/studio.svg")))
     app.setStyleSheet(
         (ROOT / "assets/dark.qss").read_text("utf8").replace("@assets@", (ROOT / "assets").as_posix())
     )

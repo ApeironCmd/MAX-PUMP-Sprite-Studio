@@ -3,42 +3,44 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/latest"><img src="https://img.shields.io/github/v/release/ApeironCmd/MAX-PUMP-Sprite-Studio?style=flat-square&amp;label=release&amp;labelColor=09131f&amp;color=0967d8" alt="Последний релиз"></a>
-  <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ApeironCmd/MAX-PUMP-Sprite-Studio/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;labelColor=09131f" alt="Проверки ветки main"></a>
-  <a href="docs/installation.md"><img src="https://img.shields.io/badge/Python-3.12-1b608e?style=flat-square&amp;labelColor=09131f" alt="Python 3.12 для сборки"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/ApeironCmd/MAX-PUMP-Sprite-Studio?style=flat-square&amp;labelColor=09131f&amp;color=365078" alt="Лицензия Apache-2.0"></a>
+  <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/latest"><img src="https://img.shields.io/github/v/release/ApeironCmd/MAX-PUMP-Sprite-Studio?style=flat-square&amp;label=release&amp;labelColor=151c24&amp;color=176588" alt="Последний релиз"></a>
+  <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ApeironCmd/MAX-PUMP-Sprite-Studio/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;labelColor=151c24" alt="Проверки ветки main"></a>
+  <a href="docs/installation.md"><img src="https://img.shields.io/badge/Python-3.12-34485a?style=flat-square&amp;labelColor=151c24" alt="Python 3.12 для сборки"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ApeironCmd/MAX-PUMP-Sprite-Studio?style=flat-square&amp;labelColor=151c24&amp;color=34485a" alt="Лицензия Apache-2.0"></a>
 </p>
 
 <p align="center">
   <strong>Редактор спрайтов для MAX-PUMP в Garry’s Mod</strong><br>
-  Переносите персонажей из Shinri Trial, настраивайте эмоции и собирайте готовые аддоны.
+  Импортируйте персонажа из Shinri Trial или MAX-PUMP, настройте позы и соберите аддон.
 </p>
 
 <p align="center">
   <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/latest/download/MAX-PUMP-Sprite-Studio-Windows-x64.exe"><img src="docs/media/download.svg" width="344" alt="Скачать последний релиз для Windows x64"></a>
   <br>
-  <sub>Один EXE · Без установки Python · Интерфейс на русском и английском</sub>
+  <sub>Один EXE без установки Python · Русский и английский интерфейс</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/latest">Последний релиз и SHA-256</a> ·
+  <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/latest">Что нового и SHA-256</a> ·
   <a href="docs/usage.md">Руководство</a> ·
   <a href="https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/issues/new/choose">Сообщить об ошибке</a>
 </p>
 
 [![Скелетеа в полный рост на холсте Studio, галерея поз и параметры спрайта](docs/media/studio.png)](docs/media/studio.png)
 
-## От архива до аддона
+## Как собрать аддон
 
 1. **Откройте пак.** Перетащите папку, ZIP или RAR в окно. Если в паке несколько персонажей, выберите нужного. Для RAR понадобится WinRAR или 7-Zip.
-2. **Проверьте результат Auto Port.** При импорте Shinri Trial редактор сам соберёт пары спрайтов и назначит специальные ресурсы. Нажмите на токен над деревом, чтобы изменить имя персонажа и данные `addon.json`.
-3. **Настройте эмоции.** Переключайтесь между **Рост** и **Портрет**. У файлов `N.png` и `N_m.png` независимые настройки. Калька покажет, смещается ли персонаж при смене позы.
+2. **Проверьте результат Auto Port.** При импорте Shinri Trial редактор подберёт пары спрайтов и назначит специальные ресурсы. Нажмите на токен над деревом, чтобы изменить имя персонажа и данные `addon.json`.
+3. **Настройте эмоции.** В разделе **Суд** выберите **Рост** или **Портрет**. У файлов `N.png` и `N_m.png` независимые настройки. Калька покажет, смещается ли персонаж при смене позы.
 4. **Нажмите «Проверить», затем «Экспорт».** Выберите папку, ZIP или каталог `garrysmod/addons`. Для сборки GMA укажите путь к локальному `gmad.exe`.
 
 > [!TIP]
 > Сохраните проект через **Ctrl+S**. Файл `.mpsproject` содержит исходники и настройки. Его можно перенести на другой компьютер без исходного архива.
 
 ## Внутри редактора
+
+На скриншотах — Скелетеа из MAX-PUMP. В галерее четыре позы и три зеркальных варианта. Для первого проекта можно взять [учебный пак Orbit](examples/README.md).
 
 | Сравнение эмоций | Пиксельный редактор |
 | :---: | :---: |
@@ -54,7 +56,14 @@
 
 </details>
 
-На скриншотах — **Скелетеа** из MAX-PUMP. В галерее четыре позы и три зеркальных варианта. Попробовать редактор можно на [учебном паке Orbit с тремя эмоциями](examples/README.md).
+<details>
+<summary><strong>Стартовый экран и недавние проекты</strong></summary>
+
+Откройте сохранённый проект через **Ctrl+O** или перетащите файл `.mpsproject` прямо в окно.
+
+[![Стартовый экран со Скелетеа, импортом и списком недавних проектов](docs/media/start.png)](docs/media/start.png)
+
+</details>
 
 Предпросмотр приблизительный. Если в паке нет кадров бега, их можно нарисовать, импортировать или явно выбрать статические копии. Редактор помечает такие копии как заглушки.
 

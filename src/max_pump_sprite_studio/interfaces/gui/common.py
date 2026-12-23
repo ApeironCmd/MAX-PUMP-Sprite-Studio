@@ -1,5 +1,5 @@
 from PIL.ImageQt import ImageQt
-from PySide6.QtCore import QEventLoop, QObject, QRunnable, Qt, QThread, QThreadPool, Signal
+from PySide6.QtCore import QEventLoop, QObject, QRunnable, QSize, Qt, QThread, QThreadPool, Signal
 from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
@@ -115,7 +115,16 @@ ICONS = {
     "open": "M3 19V5h7l3 3h8v3 M3 19l3-8h16l-3 8Z",
     "save": "M4 3h13l4 4v14H4z M8 3v6h8V3 M8 21v-8h9v8",
     "export": "M12 16V3m-5 5 5-5 5 5 M4 14v6h16v-6",
-    "wand": "M3 21 16 8l-3-3L0 18z M9 9l3 3 M19 2v5m-2.5-2.5h5 M19 13v6m-3-3h6 M5 2v5M2.5 4.5h5",
+    "port": "M3 7h17m-5-5 5 5-5 5M21 17H4l5 5M4 17l5-5",
+    "court": "M3 9l9-6 9 6H3zM6 12v6M12 12v6M18 12v6M3 21h18",
+    "vote": "M4 12l2-4h2M16 8h2l2 4v8H4v-8h6l1 2h2l1-2h6M8 4l3 3 6-5",
+    "frame": "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M8 12h8M12 8v8",
+    "pixel": "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+    "horizontal": "M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5",
+    "vertical": "M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5",
+    "prev": "M15 5l-7 7 7 7",
+    "next": "M9 5l7 7-7 7",
+    "clock": "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2",
     "play": "M6 4v16l14-8z",
     "check": "M3 12l6 6L21 5",
     "plus": "M12 4v16M4 12h16",
@@ -126,8 +135,8 @@ ICONS = {
 }
 
 
-def icon(name):
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="{ICONS[name]}" stroke="#e0ddfd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
+def icon(name, color="#c5d2df"):
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="{ICONS[name]}" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
     pix = QPixmap(48, 48)
     pix.fill(Qt.transparent)
     paint = QPainter(pix)
@@ -141,10 +150,19 @@ def button(text, callback=None, symbol="", style=""):
     if callback:
         b.clicked.connect(lambda _: callback())
     if symbol:
-        b.setIcon(icon(symbol))
+        b.setIcon(icon(symbol, "#061a26" if style in ("primary", "import") else "#c5d2df"))
+        size = 20 if style in ("start", "import") else 16
+        b.setIconSize(QSize(size, size))
     if style:
         b.setObjectName(style)
     b.setAutoDefault(False)
+    return b
+
+
+def tool(symbol, title, callback):
+    b = button("", callback, symbol)
+    b.setToolTip(title)
+    b.setAccessibleName(title)
     return b
 
 
@@ -155,7 +173,7 @@ def label(text, style=""):
     return b
 
 
-def row(*items, vertical=False, pad=0, gap=5):
+def row(*items, vertical=False, pad=0, gap=8):
     w = QWidget()
     layout = (QVBoxLayout if vertical else QHBoxLayout)(w)
     layout.setContentsMargins(pad, pad, pad, pad)

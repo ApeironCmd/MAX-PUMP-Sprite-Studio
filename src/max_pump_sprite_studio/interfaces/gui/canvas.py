@@ -35,10 +35,10 @@ class Canvas(QWidget):
         self.timer = QTimer(self, singleShot=True, interval=35)
         self.timer.timeout.connect(self.process)
         tile = QPixmap(24, 24)
-        tile.fill(QColor("#34343e"))
+        tile.fill(QColor("#303942"))
         qp = QPainter(tile)
         for i in (0, 12):
-            qp.fillRect(i, i, 12, 12, QColor("#40404b"))
+            qp.fillRect(i, i, 12, 12, QColor("#39424b"))
         qp.end()
         self.texture = QBrush(tile)
 
@@ -115,7 +115,7 @@ class Canvas(QWidget):
 
     def paintEvent(self, event):
         pa = QPainter(self)
-        pa.fillRect(self.rect(), QColor("#111116"))
+        pa.fillRect(self.rect(), QColor("#0a1016"))
         r = self.area()
         pa.fillRect(r, self.texture if self.bg == 0 else QColor(["", "white", "black", "#808080"][self.bg]))
         pa.setClipRect(r)
@@ -127,7 +127,7 @@ class Canvas(QWidget):
             pa.drawImage(r, self.ghost)
             pa.setOpacity(1)
         if self.guides:
-            pa.setPen(QPen(QColor(160, 139, 255, 140), 1, Qt.DashLine))
+            pa.setPen(QPen(QColor(91, 210, 255, 175), 1, Qt.DashLine))
             for f in (0.25, 0.5, 0.75):
                 pa.drawLine(
                     QPointF(r.left() + r.width() * f, r.top()),
@@ -149,11 +149,11 @@ class Canvas(QWidget):
                     ).translated(self.delta)
                 )
         pa.setClipping(False)
-        pa.setPen(QColor("#777188"))
+        pa.setPen(QColor("#64798e"))
         pa.drawRect(r)
         if self.message:
-            pa.fillRect(self.rect(), QColor(20, 20, 28, 185))
-            pa.setPen(QColor("#dfdaff"))
+            pa.fillRect(self.rect(), QColor(10, 16, 22, 185))
+            pa.setPen(QColor("#e5edf5"))
             pa.drawText(
                 self.rect().adjusted(10, 8, -10, -8), Qt.AlignCenter | Qt.TextWordWrap, self.message
             )

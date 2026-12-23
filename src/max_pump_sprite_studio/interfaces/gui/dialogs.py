@@ -16,7 +16,17 @@ from PySide6.QtWidgets import (
 
 from max_pump_sprite_studio.core.models import MAX, PIXEL, token_for
 from max_pump_sprite_studio.interfaces.gui.canvas import Canvas
-from max_pump_sprite_studio.interfaces.gui.common import button, col, combo, label, okbar, row, spin, tr
+from max_pump_sprite_studio.interfaces.gui.common import (
+    button,
+    col,
+    combo,
+    label,
+    okbar,
+    row,
+    spin,
+    tool,
+    tr,
+)
 from max_pump_sprite_studio.interfaces.gui.gallery import Thumbs
 
 
@@ -142,7 +152,7 @@ class Report(QDialog):
         layout.addWidget(tabs)
         view = QListWidget()
         tabs.addTab(view, tr("Validation", "Проверка"))
-        for level, hue in zip(("Error", "Warning", "Info"), ("#ff8895", "#ffbd77", "#b9b7cb")):
+        for level, hue in zip(("Error", "Warning", "Info"), ("#ff8895", "#ffbd77", "#a1b3c5")):
             for i in issues:
                 if i.level == level:
                     item = QListWidgetItem(f"{tr(level)}    {i.item}    {tr(i.message)}")
@@ -173,8 +183,8 @@ class Preview(QDialog):
         layout.addWidget(
             label(
                 tr(
-                    "Approximate preview   /   Game layout may differ",
-                    "Приблизительный просмотр   /   Интерфейс игры может отличаться",
+                    "The layout may differ in game",
+                    "В игре расположение спрайтов может отличаться",
                 ),
                 "sub",
             )
@@ -205,7 +215,14 @@ class Preview(QDialog):
                 s.connect(trial)
             tabs.addTab(
                 col(
-                    row(button("‹", lambda: move(-1)), em, button("›", lambda: move(1)), part, onion, None),
+                    row(
+                        tool("prev", tr("Previous pose", "Предыдущая поза"), lambda: move(-1)),
+                        em,
+                        tool("next", tr("Next pose", "Следующая поза"), lambda: move(1)),
+                        part,
+                        onion,
+                        None,
+                    ),
                     row(c, other),
                 ),
                 tr("Court"),
