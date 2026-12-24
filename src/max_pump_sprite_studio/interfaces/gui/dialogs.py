@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QTabWidget,
     QVBoxLayout,
+    QWidget,
 )
 
 from max_pump_sprite_studio.core.models import MAX, PARTS, PIXEL, token_for
@@ -236,13 +237,15 @@ class Report(QDialog):
         self.update_selection()
 
 
+def preview_panel(key, view):
+    w, h = MAX["sizes"][key]
+    title = row(label(f"{key}.png", "section"), None, label(f"{w} × {h} px", "sub"))
+    return col(title, view, gap=4)
+
+
 def group_preview(p, bank, group):
     views = {key: Canvas() for key in MAX["groups"][group]}
-    panels = []
-    for key, view in views.items():
-        w, h = MAX["sizes"][key]
-        title = row(label(f"{key}.png", "section"), None, label(f"{w} × {h} px", "sub"))
-        panels.append(col(title, view, gap=4))
+    panels = [preview_panel(key, view) for key, view in views.items()]
     controls = [voting_controls(views)] if group == "Voting" else []
     for key, view in views.items():
         view.request(p, bank, key)
@@ -273,6 +276,80 @@ def voting_controls(views):
     return row(label(tr("Scale logo and select", "Масштаб logo и select"), "sub"), *buttons, None)
 
 
+class PixelPreview(QWidget):
+    def __init__(self, p, bank):
+        super().__init__()
+        self.views = {key: Canvas() for key in PIXEL}
+        self.frames = (self.views["run_1"], self.views["run_2"])
+        self.animation = Canvas()
+        self.animation.pixel = True
+        self.animation.size_hint = tuple(MAX["sizes"]["run_1"])
+        for view in (*self.views.values(), self.animation):
+            view.setMinimumWidth(152)
+        self.frame = 0
+        self.caption = label("", "sub")
+        self.play = QCheckBox(tr("Run"))
+        self.fps = spin(1, 60, 6)
+        self.scale = spin(0, 16, 0)
+        self.scale.setSpecialValueText(tr("Fit"))
+        self.scale.setSuffix("×")
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.advance)
+
+        panels = [preview_panel(key, view) for key, view in self.views.items()]
+        self.player = col(row(label(tr("Run"), "section"), None, self.caption), self.animation, gap=4)
+        self.player.hide()
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 6, 0, 0)
+        layout.addWidget(
+            row(self.play, label("FPS"), self.fps, None, label(tr("Zoom", "Масштаб")), self.scale)
+        )
+        layout.addWidget(row(*panels, self.player))
+        self.play.toggled.connect(self.player.setVisible)
+        self.play.toggled.connect(self.sync_playback)
+        self.fps.valueChanged.connect(self.sync_playback)
+        self.scale.valueChanged.connect(self.resize_frames)
+        for view in self.frames:
+            view.ready.connect(self.sync_playback)
+        for key, view in self.views.items():
+            view.request(p, bank, key)
+
+    def resize_frames(self, scale):
+        for view in (*self.views.values(), self.animation):
+            view.absolute = bool(scale)
+            view.zoom = scale or 1
+            view.update()
+
+    def sync_playback(self):
+        self.timer.stop()
+        if not self.isVisible() or not self.play.isChecked():
+            return
+        if not all(view.image for view in self.frames):
+            self.animation.message = next((v.message for v in self.frames if v.message), "")
+            self.animation.update()
+            return
+        self.show_frame()
+        self.timer.start(round(1000 / self.fps.value()))
+
+    def advance(self):
+        self.frame = 1 - self.frame
+        self.show_frame()
+
+    def show_frame(self):
+        self.animation.message = ""
+        self.animation.image = self.frames[self.frame].image
+        self.caption.setText(f"run_{self.frame + 1}.png")
+        self.animation.update()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.sync_playback()
+
+    def hideEvent(self, event):
+        self.timer.stop()
+        super().hideEvent(event)
+
+
 class Preview(QDialog):
     def __init__(self, parent, p, bank, eid):
         super().__init__(parent)
@@ -290,8 +367,6 @@ class Preview(QDialog):
         )
         tabs = QTabWidget()
         layout.addWidget(tabs)
-        self.timer = QTimer(self)
-        self.frame = 0
         emotions = [e for e in p.emotions if e.enabled]
         if emotions:
             numbers = p.numbers()
@@ -372,34 +447,5 @@ class Preview(QDialog):
             trial()
         for group in ("Voting", "Presentation"):
             tabs.addTab(group_preview(p, bank, group), tr(group))
-        vpx = Canvas()
-        vpx.absolute = True
-        vpx.zoom = 3
-        mode = combo([tr("Static"), tr("Run"), "run_1", "run_2"])
-        fps = spin(1, 60, 6)
-        scale = spin(1, 16, 3)
-
-        def tick():
-            self.frame = 1 - self.frame
-            vpx.request(p, bank, ["pixel", PIXEL[self.frame + 1], "run_1", "run_2"][mode.currentIndex()])
-            if self.timer.isActive():
-                vpx.timer.start(0)
-
-        def play():
-            self.timer.stop()
-            if mode.currentIndex() == 1 and tabs.currentWidget() == pixel_tab:
-                self.timer.start(1000 // fps.value())
-            tick()
-
-        def resize(value):
-            vpx.zoom = value
-            vpx.update()
-
-        pixel_tab = col(row(mode, label("FPS"), fps, label("×"), scale, None), vpx)
-        tabs.addTab(pixel_tab, tr("Pixel scenes"))
-        mode.currentIndexChanged.connect(play)
-        fps.valueChanged.connect(play)
-        tabs.currentChanged.connect(play)
-        scale.valueChanged.connect(resize)
-        play()
+        tabs.addTab(PixelPreview(p, bank), tr("Pixel scenes"))
         layout.addWidget(button(tr("Close"), self.accept))

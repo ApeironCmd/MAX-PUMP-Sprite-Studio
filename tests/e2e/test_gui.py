@@ -205,7 +205,7 @@ def test_preview_pair_and_comparison(window):
         d.compare_part.setCurrentIndex(1)
         assert frames() == [(400, 180), (400, 100)]
         d.pair_mode.click()
-        d.findChild(QCheckBox).click()
+        d.findChild(QTabWidget).currentWidget().findChild(QCheckBox).click()
         assert frames() == [(1300, 180), (400, 180)]
         assert all(v.ghost.size() == v.image.size() for v in d.emoji_views)
         next_pose = next(b for b in d.findChildren(QPushButton) if b.toolTip() == "Следующая поза")
@@ -270,6 +270,52 @@ def test_small_image_controls(window):
     wait_for_canvas(c)
     assert not c.small and w.view_scale.value() == 100
     assert w.p.dump() == before
+
+
+def test_pixel_preview_and_run(window):
+    keys = ("pixel", "run_1", "run_2")
+    for key, emotion in zip(keys, window.p.emotions):
+        window.p.assets[key] = Asset(emotion.full.source)
+    before = window.p.dump()
+    d = Preview(window, window.p, window.bank, window.eid)
+    d.show()
+    try:
+        tabs = d.findChild(QTabWidget)
+        tabs.setCurrentIndex(tabs.count() - 1)
+        page = tabs.currentWidget()
+        assert tuple(page.views) == keys
+        assert not page.player.isVisible() and not page.timer.isActive()
+        for view in page.views.values():
+            wait_for_canvas(view)
+            assert view.pixel and view.isVisible() and view.size_hint == (128, 128)
+        originals = [v.image.copy() for v in page.views.values()]
+        assert originals[1] != originals[2]
+        page.play.click()
+        assert page.player.isVisible() and page.timer.isActive()
+        assert page.animation.image == originals[1]
+        page.fps.setValue(20)
+        assert page.timer.interval() == 50
+        loop = QEventLoop()
+        page.timer.timeout.connect(loop.quit)
+        QTimer.singleShot(1000, loop.quit)
+        loop.exec()
+        assert page.animation.image == originals[2]
+        assert all(v.isVisible() for v in page.views.values())
+        assert [v.image for v in page.views.values()] == originals
+        page.scale.setValue(2)
+        assert all(v.area().width() == 256 for v in page.findChildren(Canvas))
+        page.scale.setValue(0)
+        tabs.setCurrentIndex(0)
+        assert not page.timer.isActive()
+        tabs.setCurrentWidget(page)
+        assert page.timer.isActive()
+        page.play.click()
+        assert not page.timer.isActive() and not page.player.isVisible()
+        page.play.click()
+        assert window.p.dump() == before
+    finally:
+        d.close()
+    assert not page.timer.isActive()
 
 
 def test_presentation_side_by_side(window):

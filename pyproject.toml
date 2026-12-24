@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "max-pump-sprite-studio"
-version = "1.3.4"
+version = "1.3.5"
 description = "Local Shinri Trial to MAX-PUMP sprite editor for Garry's Mod"
 readme = "README.md"
 license = "Apache-2.0"
