@@ -318,6 +318,33 @@ def test_pixel_preview_and_run(window):
     assert not page.timer.isActive()
 
 
+def test_core_side_by_side(window):
+    before = window.p.dump()
+    d = Preview(window, window.p, window.bank, window.eid)
+    d.show()
+    try:
+        tabs = d.findChild(QTabWidget)
+        tabs.setCurrentIndex(3)
+        page = tabs.currentWidget()
+        titles = [item.text() for item in page.findChildren(QLabel)]
+        assert [text for text in titles if text.endswith(".png")] == ["hud.png", "white.png"]
+        hud, white = page.findChildren(Canvas)
+        for view in (hud, white):
+            wait_for_canvas(view)
+            assert view.isVisible() and view.size_hint == (1300, 2048)
+        assert hud.image != white.image
+        assert hud.image.convertToFormat(QImage.Format_Alpha8) == white.image.convertToFormat(
+            QImage.Format_Alpha8
+        )
+        for width, height in ((700, 460), (940, 680)):
+            d.resize(width, height)
+            pause()
+            assert hud.area().size() == white.area().size()
+        assert window.p.dump() == before
+    finally:
+        d.close()
+
+
 def test_presentation_side_by_side(window):
     keys = ("greeting_new", "greeting_splash", "splash")
     for key, emotion in zip(keys, window.p.emotions):

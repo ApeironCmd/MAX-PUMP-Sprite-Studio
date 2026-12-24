@@ -445,7 +445,7 @@ class Preview(QDialog):
                 "Emoji · " + tr("Player && Court", "Игрок и Суд"),
             )
             trial()
-        for group in ("Voting", "Presentation"):
+        for group in ("Voting", "Presentation", "Core"):
             tabs.addTab(group_preview(p, bank, group), tr(group))
         tabs.addTab(PixelPreview(p, bank), tr("Pixel scenes"))
         layout.addWidget(button(tr("Close"), self.accept))
