@@ -236,6 +236,40 @@ class Report(QDialog):
         self.update_selection()
 
 
+def voting_preview(p, bank):
+    views = {key: Canvas() for key in MAX["groups"]["Voting"]}
+    panels = []
+    for key, view in views.items():
+        w, h = MAX["sizes"][key]
+        title = row(label(f"{key}.png", "section"), None, label(f"{w} × {h} px", "sub"))
+        panels.append(col(title, view, gap=4))
+
+    icons = (views["logo"], views["select"])
+    preset = 2
+
+    def scale_icons(value):
+        nonlocal preset
+        preset = value
+        for icon in icons:
+            icon.scale_icon(value)
+
+    buttons = []
+    for value, text in ((1, "1:1"), (2, "2×"), ("fit", tr("Fit"))):
+        b = button(text, lambda value=value: scale_icons(value), style="part")
+        b.setCheckable(True)
+        b.setAutoExclusive(True)
+        b.setChecked(value == preset)
+        buttons.append(b)
+
+    # Either icon can finish rendering after the user has changed the scale.
+    for icon in icons:
+        icon.ready.connect(lambda _, icon=icon: icon.scale_icon(preset))
+    for key, view in views.items():
+        view.request(p, bank, key)
+    controls = row(label(tr("Scale logo and select", "Масштаб logo и select"), "sub"), *buttons, None)
+    return col(6, controls, row(*panels))
+
+
 class Preview(QDialog):
     def __init__(self, parent, p, bank, eid):
         super().__init__(parent)
@@ -333,13 +367,13 @@ class Preview(QDialog):
                 "Emoji · " + tr("Player && Court", "Игрок и Суд"),
             )
             trial()
-        for name in ("Voting", "Presentation"):
-            keys = MAX["groups"][name]
-            select = combo(keys)
-            v = Canvas()
-            select.currentIndexChanged.connect(lambda i, v=v, keys=keys: v.request(p, bank, keys[i]))
-            v.request(p, bank, keys[0])
-            tabs.addTab(col(row(select, None, v.small_controls(show_size=True)), v), tr(name))
+        tabs.addTab(voting_preview(p, bank), tr("Voting"))
+        keys = MAX["groups"]["Presentation"]
+        select = combo(keys)
+        v = Canvas()
+        select.currentIndexChanged.connect(lambda i: v.request(p, bank, keys[i]))
+        v.request(p, bank, keys[0])
+        tabs.addTab(col(row(select, None), v), tr("Presentation"))
         vpx = Canvas()
         vpx.absolute = True
         vpx.zoom = 3

@@ -272,27 +272,33 @@ def test_small_image_controls(window):
     assert w.p.dump() == before
 
 
-def test_voting_icon_zoom(window):
+def test_voting_side_by_side(window):
+    window.p.assets["dead"] = Asset(window.p.emotions[1].full.source)
+    before = window.p.dump()
     d = Preview(window, window.p, window.bank, window.eid)
     d.show()
     try:
         tabs = d.findChild(QTabWidget)
         tabs.setCurrentIndex(1)
-        view = tabs.currentWidget().findChild(Canvas)
-        wait_for_canvas(view)
-        assert view.scale_buttons[2].isChecked() and view.zoom == 2
-        view.scale_buttons[1].click()
-        select = tabs.currentWidget().findChild(QComboBox)
-        select.setCurrentText("select")
-        wait_for_canvas(view)
-        assert view.zoom == 1 and view.scale_buttons[1].isChecked()
-        select.setCurrentText("dead")
-        for _ in range(250):
-            pause()
-            if not view.busy and not view.queue:
-                break
-        assert not view.busy and not view.queue
-        assert not view.small and not view.scale_buttons[1].isVisible()
+        page = tabs.currentWidget()
+        assert not page.findChild(QComboBox)
+        logo, select, dead = page.findChildren(Canvas)
+        buttons = page.findChildren(QPushButton)
+        assert buttons[1].isChecked()
+        for view in (logo, select, dead):
+            wait_for_canvas(view)
+            assert view.isVisible()
+        assert logo.size_hint == select.size_hint == (88, 88)
+        assert dead.size_hint == (512, 512) and not dead.small
+        assert logo.image != select.image
+        assert logo.zoom == select.zoom == 2
+        buttons[0].click()
+        assert logo.zoom == select.zoom == 1
+        buttons[2].click()
+        for icon in (logo, select):
+            assert icon.area().width() == pytest.approx(icon.fit_scale() * 88)
+        assert dead.zoom == 1
+        assert window.p.dump() == before
     finally:
         d.close()
 
