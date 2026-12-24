@@ -272,6 +272,37 @@ def test_small_image_controls(window):
     assert w.p.dump() == before
 
 
+def test_presentation_side_by_side(window):
+    keys = ("greeting_new", "greeting_splash", "splash")
+    for key, emotion in zip(keys, window.p.emotions):
+        window.p.assets[key] = Asset(emotion.full.source)
+    before = window.p.dump()
+    d = Preview(window, window.p, window.bank, window.eid)
+    d.show()
+    try:
+        tabs = d.findChild(QTabWidget)
+        tabs.setCurrentIndex(2)
+        page = tabs.currentWidget()
+        assert not page.findChild(QComboBox)
+        titles = [item.text() for item in page.findChildren(QLabel)]
+        assert [text for text in titles if text.endswith(".png")] == [f"{key}.png" for key in keys]
+        views = page.findChildren(Canvas)
+        assert len(views) == 3
+        for view in views:
+            wait_for_canvas(view)
+            assert view.isVisible()
+        assert [v.size_hint for v in views] == [(128, 512), (864, 1080), (660, 660)]
+        for width, height in ((700, 460), (940, 680)):
+            d.resize(width, height)
+            pause()
+            for view in views:
+                assert view.area().width() <= view.width()
+                assert view.area().height() <= view.height()
+        assert window.p.dump() == before
+    finally:
+        d.close()
+
+
 def test_voting_side_by_side(window):
     window.p.assets["dead"] = Asset(window.p.emotions[1].full.source)
     before = window.p.dump()

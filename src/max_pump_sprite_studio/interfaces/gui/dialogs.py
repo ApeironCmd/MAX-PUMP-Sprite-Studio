@@ -236,14 +236,20 @@ class Report(QDialog):
         self.update_selection()
 
 
-def voting_preview(p, bank):
-    views = {key: Canvas() for key in MAX["groups"]["Voting"]}
+def group_preview(p, bank, group):
+    views = {key: Canvas() for key in MAX["groups"][group]}
     panels = []
     for key, view in views.items():
         w, h = MAX["sizes"][key]
         title = row(label(f"{key}.png", "section"), None, label(f"{w} × {h} px", "sub"))
         panels.append(col(title, view, gap=4))
+    controls = [voting_controls(views)] if group == "Voting" else []
+    for key, view in views.items():
+        view.request(p, bank, key)
+    return col(6, *controls, row(*panels))
 
+
+def voting_controls(views):
     icons = (views["logo"], views["select"])
     preset = 2
 
@@ -264,10 +270,7 @@ def voting_preview(p, bank):
     # Either icon can finish rendering after the user has changed the scale.
     for icon in icons:
         icon.ready.connect(lambda _, icon=icon: icon.scale_icon(preset))
-    for key, view in views.items():
-        view.request(p, bank, key)
-    controls = row(label(tr("Scale logo and select", "Масштаб logo и select"), "sub"), *buttons, None)
-    return col(6, controls, row(*panels))
+    return row(label(tr("Scale logo and select", "Масштаб logo и select"), "sub"), *buttons, None)
 
 
 class Preview(QDialog):
@@ -367,13 +370,8 @@ class Preview(QDialog):
                 "Emoji · " + tr("Player && Court", "Игрок и Суд"),
             )
             trial()
-        tabs.addTab(voting_preview(p, bank), tr("Voting"))
-        keys = MAX["groups"]["Presentation"]
-        select = combo(keys)
-        v = Canvas()
-        select.currentIndexChanged.connect(lambda i: v.request(p, bank, keys[i]))
-        v.request(p, bank, keys[0])
-        tabs.addTab(col(row(select, None), v), tr("Presentation"))
+        for group in ("Voting", "Presentation"):
+            tabs.addTab(group_preview(p, bank, group), tr(group))
         vpx = Canvas()
         vpx.absolute = True
         vpx.zoom = 3
