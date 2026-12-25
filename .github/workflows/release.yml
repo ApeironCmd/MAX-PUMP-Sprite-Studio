@@ -1,20 +1,12 @@
 name: Build release
-on:
-  push:
-    tags: ['v*']
-  workflow_dispatch:
-
+on: workflow_dispatch
 permissions:
   contents: read
 
 jobs:
-  package:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, windows-11-arm, ubuntu-22.04, ubuntu-24.04-arm, macos-26, macos-15-intel]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+  universal:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
     env:
       QT_QPA_PLATFORM: offscreen
     steps:
@@ -24,59 +16,17 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version-file: .python-version
-      - name: Install Linux GUI dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libgl1 libegl1 libxkbcommon0 libxcb-cursor0 libxcb-xkb1 libx11-xcb1 fonts-dejavu-core
       - run: python -m pip install uv==0.14.0
       - run: uv sync --locked
-      - run: uv run --locked pytest -q
-      - run: uv build
-      - run: uv run --locked python scripts/check_wheel.py
-      - run: uv run --locked python -m PyInstaller --noconfirm --clean studio.spec
-      - run: uv run --locked python scripts/package_release.py
+      - run: uv run --locked python scripts/universal.py merge
+      - run: .venv/bin/python -m pytest -q
+      - run: .venv/bin/python -m PyInstaller --noconfirm --clean studio.spec
+      - run: .venv/bin/python scripts/universal.py check
+      - run: .venv/bin/python scripts/package_release.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Studio-${{ matrix.os }}
-          path: |
-            dist/release-*/
-            dist/*.whl
-            dist/*.tar.gz
-          if-no-files-found: error
+          name: Studio-universal2
+          path: dist/release-*/
           retention-days: 7
           compression-level: 0
-
-  draft:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: package
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version-file: .python-version
-      - uses: actions/download-artifact@v5
-        with:
-          pattern: Studio-*
-          path: builds
-      - name: Validate CPU types, update manifests, archives and checksums
-        run: python scripts/collect_release.py builds release
-      - name: Stage assets for manual publication
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag="$GITHUB_REF_NAME"
-          if ! gh release view "$tag" --json isDraft > /dev/null 2>&1; then
-            gh release create "$tag" --verify-tag --draft --title "MAX-PUMP Sprite Studio $tag" --notes ""
-          fi
-          test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
-          gh release upload "$tag" release/*
-          sha256sum release/SHA256SUMS.txt
+          if-no-files-found: error

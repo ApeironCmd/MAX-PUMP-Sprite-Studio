@@ -18,6 +18,7 @@ a = Analysis(
 pyz = PYZ(a.pure)
 exe = EXE(
     pyz, a.scripts, a.binaries, a.datas, [],
+    target_arch='universal2' if sys.platform=='darwin' else None,
     name="MAX-PUMP Sprite Studio", debug=False, strip=False, upx=False,
     console=False, icon=str(package / "assets/studio.ico") if sys.platform=="win32" else None,
 )

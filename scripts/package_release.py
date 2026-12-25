@@ -18,6 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     name = platform_asset()
+    if sys.platform == "darwin":
+        # Universal2 also runs on Intel. The native x64 distribution is separate.
+        name = "MAX-PUMP-Sprite-Studio-macOS-arm64"
     version = tomllib.loads((ROOT / "pyproject.toml").read_text("utf8"))["project"]["version"]
     if version != __version__ or (
         os.getenv("GITHUB_REF_TYPE") == "tag" and os.environ["GITHUB_REF_NAME"] != "v" + version
