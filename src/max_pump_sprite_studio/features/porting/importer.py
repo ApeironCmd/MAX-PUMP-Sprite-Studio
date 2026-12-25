@@ -5,6 +5,8 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+from PIL import Image, ImageOps
+
 from max_pump_sprite_studio.core.models import MAX, SH, Asset, Emotion, Project, token_for, uid
 from max_pump_sprite_studio.features.porting.sprite_mapper import auto_port
 from max_pump_sprite_studio.infrastructure.storage.archive_loader import extract, idle, linked
@@ -91,11 +93,22 @@ def scan(path: Path, temp: Path, progress=idle) -> list[Candidate]:
     return result
 
 
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".gif", ".psd")
+
+
+def open_bitmap(path):
+    with Image.open(path, formats=("PNG", "JPEG", "WEBP", "BMP", "TIFF", "GIF", "PSD")) as im:
+        return ImageOps.exif_transpose(im).convert("RGBA")
+
+
 def ingest(p: Project, bank: Path, path: Path, label=None):
     if linked(path):
         raise ValueError("Unsafe link")
     sid = uid()
-    shutil.copyfile(path, bank / sid)
+    if path.suffix.lower() == ".png":
+        shutil.copyfile(path, bank / sid)
+    else:
+        open_bitmap(path).save(bank / sid, format="PNG")
     p.sources[sid] = label or path.name
     return sid
 

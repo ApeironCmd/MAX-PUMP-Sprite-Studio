@@ -130,6 +130,20 @@ class Emotion:
 
 
 @dataclass
+class LayerInfo:
+    key: str
+    name: str
+    visible: bool = True
+    opacity: int = 100
+    blend: str = "normal"
+    locked: bool = False
+
+
+BLENDS = ("normal", "multiply", "screen", "overlay", "darken", "lighten")
+MAX_LAYERS = 48
+
+
+@dataclass
 class Project:
     name: str = "Character"
     token: str = "character"
@@ -145,6 +159,10 @@ class Project:
     frame_top: float = 6.0
     kind: str = "New"
     version: int = 1
+    stacks: dict[str, list[LayerInfo]] = field(default_factory=dict)
+
+    def layer_files(self):
+        return dict.fromkeys(layer.key for stack in self.stacks.values() for layer in stack)
 
     def __post_init__(self):
         if not self.addon.get("title"):
@@ -176,13 +194,41 @@ class Project:
                 yield k + ".png", k, "", a
 
     def dump(self):
-        return json.dumps(asdict(self), ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+        data = asdict(self)
+        if not self.stacks:
+            del data["stacks"]
+        return json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
     @classmethod
     def load(cls, s):
         d = json.loads(s)
-        if d["version"] != 1:
+        if d["version"] not in (1, 2):
             raise ProjectFormatError("Unsupported .mpsproject version")
+        if "stacks" in d:
+            if d["version"] != 2 or not isinstance(d["stacks"], dict):
+                raise ValueError("Invalid layer schema")
+            for sid, stack in d["stacks"].items():
+                if (
+                    sid not in d["sources"]
+                    or not isinstance(stack, list)
+                    or not 1 <= len(stack) <= MAX_LAYERS
+                ):
+                    raise ValueError("Invalid layer stack")
+                for i, record in enumerate(stack):
+                    layer = LayerInfo(**record)
+                    if (
+                        not re.fullmatch("[0-9a-f]{32}", layer.key)
+                        or layer.key in d["sources"]
+                        or not isinstance(layer.name, str)
+                        or len(layer.name) > 128
+                        or type(layer.visible) is not bool
+                        or type(layer.locked) is not bool
+                        or type(layer.opacity) is not int
+                        or not 0 <= layer.opacity <= 100
+                        or layer.blend not in BLENDS
+                    ):
+                        raise ValueError("Invalid layer")
+                    stack[i] = layer
         d["assets"] = {k: Asset.load(d["assets"][k]) for k in SPECIAL}
         d["emotions"] = [Emotion.load(e) for e in d["emotions"]]
         d.setdefault("frame_top", d["groups"]["portrait"]["top"])

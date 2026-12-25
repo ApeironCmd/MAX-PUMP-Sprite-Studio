@@ -9,7 +9,7 @@ from max_pump_sprite_studio.config import DEMO_PROJECT, DEMO_PROJECTS
 from max_pump_sprite_studio.core.models import PARTS, PIXEL, Asset, Project, uid
 from max_pump_sprite_studio.features.exporting.exporter import destination, export
 from max_pump_sprite_studio.features.exporting.validator import validate
-from max_pump_sprite_studio.features.porting.importer import import_character, ingest, scan
+from max_pump_sprite_studio.features.porting.importer import IMAGE_SUFFIXES, import_character, ingest, scan
 from max_pump_sprite_studio.features.porting.repairs import apply_repairs
 from max_pump_sprite_studio.features.porting.sprite_mapper import (
     add_pair,
@@ -20,6 +20,8 @@ from max_pump_sprite_studio.features.porting.sprite_mapper import (
 from max_pump_sprite_studio.infrastructure.storage.project_manager import open_project, save
 from max_pump_sprite_studio.interfaces.gui.common import ask, background, task, tr, warn
 from max_pump_sprite_studio.interfaces.gui.dialogs import Choose, Metadata, Report
+
+IMAGE_FILTER = "Images (" + " ".join("*" + ext for ext in IMAGE_SUFFIXES) + ")"
 
 
 class Files:
@@ -230,7 +232,7 @@ class Files:
             tr("Folder"),
             lambda: self.import_path(QFileDialog.getExistingDirectory(self, tr("Folder")), kind),
         )
-        m.addAction("PNG", self.png_project)
+        m.addAction(tr("Images", "Изображения"), self.png_project)
         from PySide6.QtGui import QCursor
 
         m.exec(QCursor.pos())
@@ -259,7 +261,7 @@ class Files:
 
     def png_project(self, files=None):
         if not files:
-            files = QFileDialog.getOpenFileNames(self, tr("Import"), "", "PNG (*.png)")[0]
+            files = QFileDialog.getOpenFileNames(self, tr("Import"), "", IMAGE_FILTER)[0]
         if not files:
             return
         from max_pump_sprite_studio.core.models import token_for
@@ -288,7 +290,7 @@ class Files:
         if not paths:
             return
         event.acceptProposedAction()
-        if all(f.suffix.lower() == ".png" for f in paths):
+        if all(f.suffix.lower() in IMAGE_SUFFIXES for f in paths):
             if self.p:
                 self.add_files(paths, self.tabs.currentIndex() == 0)
             else:
@@ -301,9 +303,11 @@ class Files:
                     self.import_path(path)
 
     def replace_file(self):
-        path = QFileDialog.getOpenFileName(self, tr("Source"), "", "PNG (*.png)")[0]
+        path = QFileDialog.getOpenFileName(self, tr("Source"), "", IMAGE_FILTER)[0]
         if path:
-            self.assign(ingest(self.p, self.bank, Path(path)))
+            sid = task(self, tr("Import"), lambda cb: ingest(self.p, self.bank, Path(path)))
+            if sid:
+                self.assign(sid)
 
     def assign(self, sid):
         if not self.asset():
@@ -323,7 +327,7 @@ class Files:
 
     def add_files(self, files=None, emotions=True):
         if not files:
-            files = QFileDialog.getOpenFileNames(self, tr("Import"), "", "PNG (*.png)")[0]
+            files = QFileDialog.getOpenFileNames(self, tr("Import"), "", IMAGE_FILTER)[0]
         if not files:
             return
         from max_pump_sprite_studio.features.porting.importer import natural
