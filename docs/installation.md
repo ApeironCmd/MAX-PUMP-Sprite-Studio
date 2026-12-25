@@ -1,14 +1,8 @@
 # Установка и запуск
 
-## Готовое приложение
-
-Для Windows x64 скачайте [готовый EXE](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/latest/download/MAX-PUMP-Sprite-Studio-Windows-x64.exe) и запустите его. Путь при локальной сборке — `dist/MAX-PUMP Sprite Studio.exe`. Программа не требует системного Python. Для RAR установите WinRAR с UnRAR.exe или полный 7-Zip. Для экспорта GMA укажите путь к установленному `gmad.exe`.
-
-[Основные операции](usage.md) и [учебный пример](../examples/README.md).
-
 ## Переносимые сборки 2.0
 
-В [GitHub Releases](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases) проверяйте версию и список приложенных файлов. Ветка разработки может опережать опубликованные сборки. Матрица сборки рассчитана на следующие варианты.
+Выберите [свою систему и процессор](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio#скачать-sprite-studio-200). Файлы программы, пакеты Python и суммы SHA-256 также доступны на [странице релиза](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/tag/v2.0.0). Установка системного Python для переносимых сборок не требуется.
 
 | Система | Файлы после сборки | Запуск |
 | --- | --- | --- |
@@ -17,6 +11,15 @@
 | macOS Intel, Apple Silicon | `MAX-PUMP-Sprite-Studio-macOS-{x64,arm64}.tar.gz` | Распакуйте архив и запустите исполняемый файл из терминала. Это переносимый бинарный файл без подписи издателя и нотарификации. Система может заблокировать запуск. |
 
 В архиве для Unix сохранены права на запуск. Для каждой системы публикуется также отдельный исполняемый файл для обновлений. Если готовой сборки нет или система её блокирует, используйте исходники и Python 3.12. Для RAR требуется доступный в PATH распаковщик unrar или 7-Zip, для GMA — совместимый локальный gmad. При отсутствии gmad экспортируйте папку или ZIP.
+
+Например, для Linux x64 выполните в папке загрузки следующие команды.
+
+```sh
+tar -xzf MAX-PUMP-Sprite-Studio-Linux-x64.tar.gz
+./MAX-PUMP-Sprite-Studio-Linux-x64
+```
+
+[Основные операции](usage.md) · [Учебный пример](../examples/README.md)
 
 ## Обновление и возврат
 
