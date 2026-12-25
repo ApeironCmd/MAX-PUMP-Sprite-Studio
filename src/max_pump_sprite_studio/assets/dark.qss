@@ -1,4 +1,4 @@
-* {font-family:"Segoe UI";font-size:13px;color:#e5edf5}
+* {font-family:"Geologica","Segoe UI Symbol","DejaVu Sans","Apple Symbols";font-size:13px;color:#e5edf5}
 QMainWindow,QDialog,QWidget {background:#151c24}
 QLabel,QCheckBox,QRadioButton {background:transparent}
 QToolTip,QMenu {background:#202b36;color:#e5edf5;border:1px solid #354452;padding:4px}
@@ -37,9 +37,12 @@ QPushButton#primary:pressed,QPushButton#import:pressed {background:#37b8e4}
 QPushButton:disabled,QPushButton#ghost:disabled {color:#8190a0;background:transparent;border-color:transparent}
 QPushButton:focus,QPushButton#ghost:focus,QPushButton#recent:focus,QToolButton:focus {border-color:#5ad7ff}
 QPushButton#primary:focus,QPushButton#import:focus {border-color:#ffffff}
-QLabel#brand {font-size:16px;font-weight:600;color:#f3f5f6}
+QPushButton, QToolButton, QTabBar, QMenu, QMenuBar, QComboBox, QTreeWidget {font-weight:500}
+QHeaderView, QGroupBox::title {font-weight:800}
+QLabel#subtitle {font-size:15px;font-weight:800;color:#f3f5f6}
+QLabel#brand {font-family:"Unbounded";font-size:16px;font-weight:900;color:#f3f5f6}
 QLabel#sub {color:#a1b3c5}
-QLabel#section {color:#c5d2df;font-weight:600;font-size:13px;padding:4px 0}
+QLabel#section {color:#c5d2df;font-weight:800;font-size:13px;padding:4px 0}
 QLabel#good {color:#7edab8}
 QLabel#alert {color:#ffc489}
 QLineEdit,QComboBox,QSpinBox,QDoubleSpinBox,QPlainTextEdit {

@@ -1,7 +1,7 @@
 import pytest
 from PIL import Image
 from PySide6.QtCore import QEventLoop, QRectF, Qt, QTimer
-from PySide6.QtGui import QImage, QPainter
+from PySide6.QtGui import QFontInfo, QImage, QPainter, QRawFont
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -50,6 +50,20 @@ def window(tmp_path):
     w.dirty = False
     w.close()
     pause()
+
+
+def test_bundled_typography(window):
+    for widget, family, weight in (
+        (window, "Geologica", 400),
+        (window.tree, "Geologica", 500),
+        (window.akane_btn, "Geologica", 600),
+        (window.findChild(QLabel, "section"), "Geologica", 800),
+        (window.findChild(QLabel, "brand"), "Unbounded", 900),
+    ):
+        widget.ensurePolished()
+        info = QFontInfo(widget.font())
+        assert (info.family(), info.weight()) == (family, weight)
+        assert QRawFont.fromFont(widget.font()).supportsCharacter(ord("Я"))
 
 
 def test_start_page(tmp_path):

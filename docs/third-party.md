@@ -4,6 +4,8 @@
 
 | Компонент | Сведения |
 |---|---|
+| [Geologica](https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/geologica) | Переменный шрифт для интерфейса. [SIL OFL 1.1](../src/max_pump_sprite_studio/assets/fonts/Geologica-OFL.txt) |
+| [Unbounded](https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/unbounded) | Переменный шрифт для заголовков. [SIL OFL 1.1](../src/max_pump_sprite_studio/assets/fonts/Unbounded-OFL.txt) |
 | Python | [PSF License](https://www.python.org/psf/license/) |
 | Qt 6 | [Qt Base](https://code.qt.io/cgit/qt/qtbase.git/) |
 | PySide6 Essentials, Shiboken6 | [Qt for Python](https://code.qt.io/cgit/pyside/pyside-setup.git/), [LGPL v3](https://www.gnu.org/licenses/lgpl-3.0.html) |

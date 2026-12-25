@@ -1,5 +1,7 @@
 * text=auto eol=lf
 *.ps1 text eol=crlf
 *.ico binary
+*.ttf binary
+*-OFL.txt -text
 LICENSE -text
 docs/LICENSE*.txt -text

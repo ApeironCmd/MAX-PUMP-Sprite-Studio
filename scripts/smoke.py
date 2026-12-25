@@ -22,10 +22,12 @@ def pause(ms):
 
 
 app = application()
+# Qt's offscreen backend on Windows omits system symbol fonts.
+if sys.platform == "win32":
+    symbols = Path(os.environ["WINDIR"]) / "Fonts" / "seguisym.ttf"
+    if symbols.exists():
+        QFontDatabase.addApplicationFont(str(symbols))
 
-for font in ("segoeui", "segoeuib", "seguisb", "seguisym"):
-    QFontDatabase.addApplicationFont("C:/Windows/Fonts/" + font + ".ttf")
-print("fonts", QFontDatabase.families()[:5])
 out = Path("qa")
 out.mkdir(exist_ok=True)
 (out / "settings").mkdir(exist_ok=True)

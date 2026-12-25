@@ -43,7 +43,7 @@ class Inspector(QScrollArea):
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
         add = layout.addWidget
-        self.title = label("", "brand")
+        self.title = label("", "subtitle")
         self.status = label("", "sub")
         add(row(self.title, None, self.status))
         self.enabled = QCheckBox(tr("Include in export", "Включить в экспорт"))

@@ -26,6 +26,11 @@ def main():
         banner = PACKAGE + "/assets/skeletea.png"
         demo = PACKAGE + "/assets/skeleton.mpsproject"
         resources = (banner, demo, PACKAGE + "/assets/akane.mpsproject")
+        resources += tuple(
+            f"{PACKAGE}/assets/fonts/{family}{suffix}"
+            for family in ("Geologica", "Unbounded")
+            for suffix in (".ttf", "-OFL.txt")
+        )
         for resource in resources:
             assert archive.read(resource) == (ROOT / "src" / resource).read_bytes()
         assert all(

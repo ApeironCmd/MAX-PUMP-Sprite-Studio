@@ -312,8 +312,8 @@ class Window(Files, QMainWindow):
             parent = QTreeWidgetItem(self.tree, [tr(group)])
             parent.setForeground(0, QColor("#a1b3c5"))
             parent.setIcon(0, icon(icons[group], "#a1b3c5"))
-            f = parent.font(0)
-            f.setWeight(QFont.DemiBold)
+            f = QFont("Geologica")
+            f.setWeight(QFont.ExtraBold)
             f.setPixelSize(13)
             parent.setFont(0, f)
             parent.setFlags(Qt.ItemIsEnabled)
@@ -321,13 +321,12 @@ class Window(Files, QMainWindow):
                 parent.setText(0, tr("Emoji · Player & Court", "Emoji · Игрок и Суд"))
                 parent.setIcon(0, icon("emoji", "#5ad7ff"))
                 parent.setForeground(0, QColor("#5ad7ff"))
-                f.setPixelSize(15)
-                parent.setFont(0, f)
                 parent.setSizeHint(0, QSize(0, 38))
             for k in keys:
                 item = QTreeWidgetItem(parent, [tr(k.title()) if k in PARTS else k + ".png"])
                 item.setData(0, Qt.UserRole, k)
                 if k in PARTS:
+                    f.setWeight(QFont.DemiBold)
                     item.setFont(0, f)
                     item.setSizeHint(0, QSize(0, 36))
                 self.nodes[k] = item

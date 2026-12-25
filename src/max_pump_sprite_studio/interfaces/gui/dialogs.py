@@ -146,7 +146,8 @@ class Report(QDialog):
         self.repairs = []
         if pending:
             note = label(
-                tr("Proposed Auto Port changes", "Авто-Порт предлагает изменить") + " · " + pending, "brand"
+                tr("Proposed Auto Port changes", "Авто-Порт предлагает изменить") + " · " + pending,
+                "subtitle",
             )
             note.setWordWrap(True)
             layout.addWidget(note)
@@ -155,7 +156,7 @@ class Report(QDialog):
         layout.addWidget(
             label(
                 "     ".join(tr(k) + "   " + str(n) for k, n in zip(("Error", "Warning", "Info"), counts)),
-                "brand",
+                "subtitle",
             )
         )
         if fixes:
