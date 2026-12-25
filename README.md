@@ -14,20 +14,30 @@
   Импортируйте персонажа из Shinri Trial или MAX-PUMP, настройте позы и соберите аддон.
 </p>
 
-## Скачать Sprite Studio 2.0.0
+## Скачать Sprite Studio 2.0.1
 
 | Система | x64 | ARM64 |
 | --- | --- | --- |
-| Windows | [EXE для Intel и AMD](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.0/MAX-PUMP-Sprite-Studio-Windows-x64.exe) | [EXE для Windows on Arm](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.0/MAX-PUMP-Sprite-Studio-Windows-arm64.exe) |
-| Linux | [Архив x64](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.0/MAX-PUMP-Sprite-Studio-Linux-x64.tar.gz) | [Архив ARM64](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.0/MAX-PUMP-Sprite-Studio-Linux-arm64.tar.gz) |
-| macOS | [Архив для Intel](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.0/MAX-PUMP-Sprite-Studio-macOS-x64.tar.gz) | [Архив для Apple Silicon](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.0/MAX-PUMP-Sprite-Studio-macOS-arm64.tar.gz) |
+| Windows | [EXE для Intel и AMD](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.1/MAX-PUMP-Sprite-Studio-Windows-x64.exe) | [EXE для Windows on Arm](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.1/MAX-PUMP-Sprite-Studio-Windows-arm64.exe) |
+| Linux | [Архив x64](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.1/MAX-PUMP-Sprite-Studio-Linux-x64.tar.gz) | [Архив ARM64](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.1/MAX-PUMP-Sprite-Studio-Linux-arm64.tar.gz) |
+| macOS | [Архив для Intel](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.1/MAX-PUMP-Sprite-Studio-macOS-x64.tar.gz) | [Архив для Apple Silicon](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.1/MAX-PUMP-Sprite-Studio-macOS-arm64.tar.gz) |
 
 В Windows запустите EXE. В Linux и macOS распакуйте архив и запустите файл без расширения из терминала. Python уже включён в сборки. На macOS запуск может блокироваться из-за отсутствия подписи издателя и нотарификации.
 
-[Установка и обновление](docs/installation.md) · [SHA-256](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.0/SHA256SUMS.txt) · [Что изменилось](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/issues/new/choose)
+[Установка и обновление](docs/installation.md) · [SHA-256](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.1/SHA256SUMS.txt) · [Что изменилось](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/issues/new/choose)
 
 > [!IMPORTANT]
 > **Переход с 1.x.** Скачайте новую сборку один раз. Перед добавлением слоёв сохраните проект под другим именем. Проекты 1.x открываются в 2.0, но прежний редактор не сможет открыть файл со слоями. Для следующих версий используйте **Проект → Проверить обновления**. Программа проверит SHA-256 и оставит резервную копию рядом с исполняемым файлом.
+
+## Что нового в 2.0.1
+
+**Уже используете 2.0.0?** На главной нажмите **Обновления** или в редакторе выберите **Проект → Проверить обновления**. Сохраните текущий проект перед перезапуском.
+
+- **Вернуться на главную.** Нажмите на череп или надпись **MAX-PUMP**. Кнопка **Продолжить** вернёт к тому же спрайту с сохранением масштаба, правок и истории отмены.
+- **Настроить студию.** Нажмите правой кнопкой на логотип, щёлкните по значку ползунков рядом с ним или нажмите **Ctrl + запятая**. Выберите язык, фон, сетку и интервал создания копии для восстановления от 15 секунд до 10 минут. Копия не заменяет сохранение проекта через **Ctrl+S**.
+- **Новые шрифты.** Unbounded и Geologica встроены в приложение и поддерживают кириллицу.
+
+[![Настройки студии с параметрами языка, восстановления и холста](docs/media/preferences.png)](docs/usage.md#главная-и-настройки-студии)
 
 ## Рисование и слои
 
