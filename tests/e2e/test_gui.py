@@ -1,7 +1,7 @@
 import pytest
 from PIL import Image
 from PySide6.QtCore import QEventLoop, QRectF, Qt, QTimer
-from PySide6.QtGui import QFontInfo, QImage, QPainter, QRawFont
+from PySide6.QtGui import QFont, QFontInfo, QImage, QPainter, QRawFont
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -61,10 +61,17 @@ def test_bundled_typography(window):
         (window.akane_btn, "Geologica", 600),
         (window.findChild(QLabel, "section"), "Geologica", 800),
         (window.findChild(QLabel, "brand"), "Unbounded", 900),
+        (window.logo, "Unbounded", 900),
     ):
         widget.ensurePolished()
         info = QFontInfo(widget.font())
-        assert (info.family(), info.weight()) == (family, weight)
+        assert info.family() == family
+        assert widget.font().weight() == weight
+        if weight >= 800:
+            # CoreText reports an approximate named weight for variable fonts.
+            assert widget.font().variableAxisValue(QFont.Tag("wght")) == weight
+        else:
+            assert info.weight() == weight
         assert QRawFont.fromFont(widget.font()).supportsCharacter(ord("Я"))
 
 

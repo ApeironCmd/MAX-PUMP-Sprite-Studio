@@ -1,6 +1,6 @@
 from PIL.ImageQt import ImageQt
 from PySide6.QtCore import QEventLoop, QObject, QRunnable, QSize, Qt, QThread, QThreadPool, Signal
-from PySide6.QtGui import QIcon, QPainter, QPixmap
+from PySide6.QtGui import QFont, QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QComboBox,
@@ -156,6 +156,13 @@ def icon(name, color="#c5d2df"):
     return QIcon(pix)
 
 
+def heading_weight(font, weight):
+    # CoreText may map ExtraBold to Bold. Pin the variable font axis as well.
+    font.setWeight(weight)
+    font.setVariableAxis(QFont.Tag("wght"), float(weight))
+    return font
+
+
 def button(text, callback=None, symbol="", style=""):
     b = QPushButton(text)
     if callback:
@@ -166,6 +173,8 @@ def button(text, callback=None, symbol="", style=""):
         b.setIconSize(QSize(size, size))
     if style:
         b.setObjectName(style)
+    if style == "brand":
+        b.setFont(heading_weight(b.font(), QFont.Black))
     b.setAutoDefault(False)
     return b
 
@@ -179,6 +188,8 @@ def tool(symbol, title, callback):
 
 def label(text, style=""):
     b = QLabel(text)
+    if style in ("section", "subtitle", "brand"):
+        b.setFont(heading_weight(b.font(), QFont.Black if style == "brand" else QFont.ExtraBold))
     b.setTextFormat(Qt.PlainText)
     b.setObjectName(style)
     return b
