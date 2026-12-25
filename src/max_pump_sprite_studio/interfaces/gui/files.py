@@ -130,8 +130,7 @@ class Files:
         self.current = p.dump()
         self.saved = self.current if clean else ""
         self.dirty = not clean
-        self.stack.setCurrentIndex(1)
-        self.toolbar.setVisible(True)
+        self.show_editor()
         self.search.clear()
         self.tabs.setCurrentIndex(0)
         self.original.setChecked(False)
@@ -355,7 +354,7 @@ class Files:
             return
         event.acceptProposedAction()
         if all(f.suffix.lower() in IMAGE_SUFFIXES for f in paths):
-            if self.p:
+            if self.stack.currentWidget() == self.split:
                 self.add_files(paths, self.tabs.currentIndex() == 0)
             else:
                 self.png_project(paths)

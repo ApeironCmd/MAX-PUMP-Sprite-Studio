@@ -6,10 +6,12 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
     QFileDialog,
     QLabel,
     QMessageBox,
     QPushButton,
+    QSpinBox,
     QTabWidget,
 )
 
@@ -66,6 +68,58 @@ def test_bundled_typography(window):
         assert QRawFont.fromFont(widget.font()).supportsCharacter(ord("Я"))
 
 
+def test_logo_preserves_session(window, monkeypatch):
+    w = window
+    w.p.name = "Draft"
+    w.changed()
+    w.view_scale.setValue(170)
+    before = (w.p, w.eid, w.key, w.current, list(w.undo_stack), w.recovery)
+    QTest.mouseClick(w.logo, Qt.LeftButton)
+    pause()
+    assert w.stack.currentWidget() == w.start and not w.toolbar.isVisible()
+    assert w.resume_btn.isVisible() and w.autosave_timer.isActive()
+    assert all(not s.isEnabled() for s in w.project_shortcuts)
+    monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.Cancel)
+    assert not w.install_project(Project(), w.bank)
+    assert w.stack.currentWidget() == w.start
+    w.resume_btn.click()
+    assert w.stack.currentWidget() == w.split and w.toolbar.isVisible()
+    assert all(s.isEnabled() for s in w.project_shortcuts)
+    assert w.dirty and w.view_scale.value() == 170
+    assert (w.p, w.eid, w.key, w.current, w.undo_stack, w.recovery) == before
+
+
+def test_studio_preferences(window, monkeypatch):
+    w = window
+
+    def change(dialog):
+        language, background = dialog.findChildren(QComboBox)
+        language.setCurrentIndex(1)
+        background.setCurrentIndex(2)
+        dialog.findChild(QCheckBox).setChecked(True)
+        dialog.findChild(QSpinBox).setValue(90)
+        return QDialog.Accepted
+
+    monkeypatch.setattr(QDialog, "exec", lambda d: QDialog.Rejected)
+    w.logo_settings.click()
+    assert w.autosave_timer.interval() == 45000
+    w.logo.click()
+    monkeypatch.setattr(QDialog, "exec", change)
+    w.activateWindow()
+    pause()
+    QTest.keyClick(w, Qt.Key_Comma, Qt.ControlModifier)
+    pause()
+    assert w.stack.currentWidget() == w.start and w.resume_btn.isVisible()
+    assert w.autosave_timer.isActive() and w.autosave_timer.interval() == 90000
+    w.resume_btn.click()
+    assert w.canvas.bg == 2 and w.canvas.guides
+    restored = Window(w.home)
+    assert restored.settings["lang"] == "en"
+    assert restored.canvas.bg == 2 and restored.canvas.guides
+    assert restored.autosave_timer.interval() == 90000
+    restored.close()
+
+
 def test_start_page(tmp_path):
     app = application()
     w = Window(tmp_path / "home")
@@ -81,6 +135,8 @@ def test_start_page(tmp_path):
             assert abs(w.cover.width() - 3 * w.cover.height()) <= 2
             bottom = w.cover.geometry().bottom()
             for b in w.welcome.findChildren(QPushButton):
+                if b.isHidden():
+                    continue
                 position = b.mapTo(w.welcome, b.rect().topLeft())
                 assert position.y() > bottom
                 assert w.welcome.rect().contains(b.rect().translated(position))

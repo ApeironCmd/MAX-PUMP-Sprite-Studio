@@ -8,6 +8,7 @@ from PySide6.QtCore import QSize, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox,
+    QDialog,
     QInputDialog,
     QLineEdit,
     QMainWindow,
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
     QTabWidget,
     QTreeWidget,
     QTreeWidgetItem,
+    QVBoxLayout,
 )
 
 from max_pump_sprite_studio.config import AKANE_PROJECT, DEMO_PROJECT
@@ -34,6 +36,7 @@ from max_pump_sprite_studio.interfaces.gui.common import (
     combo,
     icon,
     label,
+    okbar,
     row,
     spin,
     tool,
@@ -63,18 +66,27 @@ class Window(Files, QMainWindow):
             self.settings = json.loads((self.home / "settings.json").read_text("utf8"))
         except (ValueError, OSError):
             self.settings = {}
+        if not isinstance(self.settings, dict):
+            self.settings = {}
+        for key, low, high in (("autosave_seconds", 15, 600), ("background", 0, 3)):
+            if key in self.settings and (
+                type(self.settings[key]) is not int or not low <= self.settings[key] <= high
+            ):
+                del self.settings[key]
         common.LANG = self.settings.get("lang", "ru")
+        self.project_shortcuts = []
         self.p = None
         self.saving = False
         self.dirty = False
         self.recovery = None
         self.last_auto = ""
-        self.autosave_timer = QTimer(self, interval=45000)
+        self.autosave_timer = QTimer(self, interval=self.settings.get("autosave_seconds", 45) * 1000)
         self.autosave_timer.timeout.connect(self.autosave)
         self.preview_timer = QTimer(self, singleShot=True, interval=200)
         self.preview_timer.timeout.connect(self.update_pair_preview)
         self.build()
         for seq, fn in [
+            ("Ctrl+,", self.preferences),
             ("Ctrl+O", self.open),
             ("Ctrl+N", self.new),
             ("Ctrl+S", self.save_file),
@@ -87,6 +99,9 @@ class Window(Files, QMainWindow):
         ]:
             shortcut = QShortcut(QKeySequence(seq), self)
             shortcut.activated.connect(fn)
+            if seq not in ("Ctrl+,", "Ctrl+O", "Ctrl+N"):
+                self.project_shortcuts.append(shortcut)
+                shortcut.setEnabled(False)
 
     def build(self):
         from PySide6.QtCore import QLibraryInfo, QTranslator
@@ -123,18 +138,104 @@ class Window(Files, QMainWindow):
         self.split.setChildrenCollapsible(False)
         self.stack.addWidget(self.split)
         self.setCentralWidget(col(self.toolbar, self.stack, gap=0))
-        self.toolbar.setVisible(bool(self.p))
         self.refreshing = False
         if self.p:
-            self.stack.setCurrentIndex(1)
+            self.show_editor()
             self.refresh()
+        else:
+            self.show_home()
         self.rebuild_recent()
 
+    def show_home(self):
+        self.stack.setCurrentWidget(self.start)
+        self.toolbar.hide()
+        self.statusBar().hide()
+        for shortcut in self.project_shortcuts:
+            shortcut.setEnabled(False)
+        self.resume_btn.setVisible(bool(self.p))
+        if self.p:
+            self.rebuild_recent()
+            name = self.path.name if self.path else self.p.token or tr("Untitled", "Без имени")
+            self.resume_btn.setText(
+                tr("Resume", "Продолжить")
+                + "  ·  "
+                + self.resume_btn.fontMetrics().elidedText(name, Qt.ElideMiddle, 150).replace("&", "&&")
+                + (" *" if self.dirty else "")
+            )
+            self.resume_btn.setFocus()
+        self.size_cover()
+
+    def show_editor(self):
+        self.stack.setCurrentWidget(self.split)
+        self.toolbar.show()
+        self.statusBar().show()
+        for shortcut in self.project_shortcuts:
+            shortcut.setEnabled(True)
+
     def switch(self):
+        at_home = self.stack.currentWidget() == self.start
+        self.settings["sizes"] = self.split.sizes()
         common.LANG = "en" if common.LANG == "ru" else "ru"
         self.settings["lang"] = common.LANG
         self.write_settings()
         self.build()
+        if at_home and self.p:
+            self.show_home()
+
+    def settings_button(self):
+        b = tool("settings", tr("Studio settings", "Настройки студии"), self.preferences)
+        b.setObjectName("ghost")
+        b.setToolTip(b.accessibleName() + "   Ctrl+,")
+        return b
+
+    def preferences(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle(tr("Studio settings", "Настройки студии"))
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(22, 18, 22, 18)
+        layout.setSpacing(12)
+        language = combo(["Русский", "English"])
+        language.setCurrentIndex(int(common.LANG == "en"))
+        interval = spin(15, 600, self.autosave_timer.interval() // 1000, 15)
+        interval.setSuffix(tr(" sec", " сек"))
+        background = combo([self.bg.itemText(i) for i in range(self.bg.count())])
+        background.setCurrentIndex(self.bg.currentIndex())
+        grid = QCheckBox(tr("Show guides", "Показывать сетку"))
+        grid.setChecked(self.guides.isChecked())
+        layout.addWidget(label(dialog.windowTitle(), "brand"))
+        layout.addWidget(row(label(tr("Language", "Язык интерфейса")), None, language))
+        layout.addWidget(
+            row(label(tr("Recovery copy every", "Копия для восстановления каждые")), None, interval)
+        )
+        hint = label(
+            tr(
+                "Recovery copies do not replace saving your project.",
+                "Копия для восстановления не заменяет сохранение проекта.",
+            ),
+            "sub",
+        )
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+        layout.addWidget(label(tr("Canvas", "Холст"), "section"))
+        layout.addWidget(row(label(tr("Background", "Фон")), None, background))
+        layout.addWidget(grid)
+        layout.addSpacing(6)
+        layout.addWidget(okbar(dialog))
+        dialog.setMinimumWidth(440)
+        if dialog.exec():
+            self.settings.update(
+                autosave_seconds=interval.value(),
+                background=background.currentIndex(),
+                guides=grid.isChecked(),
+            )
+            self.autosave_timer.setInterval(interval.value() * 1000)
+            if language.currentIndex() != int(common.LANG == "en"):
+                self.switch()
+            else:
+                self.bg.setCurrentIndex(background.currentIndex())
+                self.guides.setChecked(grid.isChecked())
+                self.write_settings()
+        dialog.deleteLater()
 
     def lang_button(self):
         return button("EN" if common.LANG == "ru" else "RU", self.switch, style="ghost")
@@ -169,7 +270,9 @@ class Window(Files, QMainWindow):
         self.demo_btn = self.demo_button(
             DEMO_PROJECT, tr("Unique character", "Уникальный персонаж"), tr("Skeleton", "Скелет"), 8
         )
-        history = col(label(tr("Recent projects"), "brand"), self.recent_list, None)
+        self.resume_btn = button("", self.show_editor, "play", "part")
+        self.resume_btn.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+        history = col(self.resume_btn, label(tr("Recent projects"), "brand"), self.recent_list, None)
         columns = row(actions, history, gap=40)
         columns.layout().setStretch(0, 5)
         columns.layout().setStretch(1, 6)
@@ -187,6 +290,7 @@ class Window(Files, QMainWindow):
                 ),
                 None,
                 button(tr("Updates", "Обновления"), self.check_updates, style="ghost"),
+                self.settings_button(),
                 self.lang_button(),
             ),
             gap=12,
@@ -229,16 +333,23 @@ class Window(Files, QMainWindow):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        if not self.p and hasattr(self, "cover"):
+        if hasattr(self, "start") and self.stack.currentWidget() == self.start:
             self.size_cover()
 
     def rebuild_recent(self):
         layout = self.recent_list.layout()
         while layout.count():
-            layout.takeAt(0).widget().deleteLater()
-        for path in self.settings.get("recent", [])[:5]:
+            old = layout.takeAt(0).widget()
+            old.hide()
+            old.deleteLater()
+        for path in self.settings.get("recent", [])[: 4 if self.p else 5]:
             title = Path(path).name
-            b = button("", lambda path=path: self.open(path), "clock", "recent")
+            action = (
+                self.show_editor
+                if self.p and self.path == Path(path)
+                else lambda path=path: self.open(path)
+            )
+            b = button("", action, "clock", "recent")
             b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
             b.setText(b.fontMetrics().elidedText(title, Qt.ElideMiddle, 244).replace("&", "&&"))
             b.setToolTip(path)
@@ -258,13 +369,20 @@ class Window(Files, QMainWindow):
             (tr("Unique character · Skeleton", "Уникальный персонаж · Скелет"), self.demo_btn.click),
             (tr("Import"), self.import_menu),
             (tr("Save as…"), lambda: self.save_file(True)),
-            (tr("Settings"), self.metadata),
+            (tr("Character settings", "Настройки персонажа"), self.metadata),
             (tr("Check for updates", "Проверить обновления"), self.check_updates),
         ]:
             m.addAction(text, lambda checked=False, fn=fn: fn())
         file.setMenu(m)
-        logo = label("")
-        logo.setPixmap(self.windowIcon().pixmap(36, 36))
+        self.logo = button("MAX-PUMP", self.show_home, style="brand")
+        self.logo.setIcon(self.windowIcon())
+        self.logo.setIconSize(QSize(36, 36))
+        self.logo.setAccessibleName(tr("MAX-PUMP home", "MAX-PUMP · На главную"))
+        self.logo.setToolTip(tr("Home · Right-click for settings", "На главную · ПКМ для настроек"))
+        self.logo.setCursor(Qt.PointingHandCursor)
+        self.logo.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.logo.customContextMenuRequested.connect(lambda _: self.preferences())
+        self.logo_settings = self.settings_button()
         self.undo_btn = tool("undo", tr("Undo"), lambda: self.history(False))
         self.undo_btn.setToolTip(tr("Undo") + "   Ctrl+Z")
         self.redo_btn = tool("redo", tr("Redo"), lambda: self.history(True))
@@ -272,8 +390,8 @@ class Window(Files, QMainWindow):
         for control in (self.undo_btn, self.redo_btn):
             control.setObjectName("ghost")
         bar = row(
-            logo,
-            label("MAX-PUMP", "brand"),
+            self.logo,
+            self.logo_settings,
             8,
             file,
             self.undo_btn,
@@ -371,6 +489,9 @@ class Window(Files, QMainWindow):
         )
         self.guides = QCheckBox(tr("Guides", "Сетка"))
         self.onion = QCheckBox(tr("Onion skin"))
+        self.bg.setCurrentIndex(self.settings.get("background", 0))
+        self.guides.setChecked(self.settings.get("guides") is True)
+        self.overlay()
         self.guides.toggled.connect(self.overlay)
         self.bg.currentIndexChanged.connect(self.overlay)
         self.onion.toggled.connect(self.draw)

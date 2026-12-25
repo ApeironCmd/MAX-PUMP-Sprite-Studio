@@ -121,6 +121,7 @@ def tr(en, ru=None):
 
 
 ICONS = {
+    "settings": "M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M18 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
     "emoji": "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M8 9v1 M16 9v1 M7.5 14q4.5 6 9 0",
     "open": "M3 19V5h7l3 3h8v3 M3 19l3-8h16l-3 8Z",
     "save": "M4 3h13l4 4v14H4z M8 3v6h8V3 M8 21v-8h9v8",

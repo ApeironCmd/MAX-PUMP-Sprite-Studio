@@ -40,7 +40,9 @@ QPushButton#primary:focus,QPushButton#import:focus {border-color:#ffffff}
 QPushButton, QToolButton, QTabBar, QMenu, QMenuBar, QComboBox, QTreeWidget {font-weight:500}
 QHeaderView, QGroupBox::title {font-weight:800}
 QLabel#subtitle {font-size:15px;font-weight:800;color:#f3f5f6}
-QLabel#brand {font-family:"Unbounded";font-size:16px;font-weight:900;color:#f3f5f6}
+QPushButton#brand {background:transparent;border-color:transparent;padding:0 3px}
+QPushButton#brand:hover,QPushButton#brand:focus {background:#21435c;border-color:#5ad7ff}
+QPushButton#brand,QLabel#brand {font-family:"Unbounded";font-size:16px;font-weight:900;color:#f3f5f6}
 QLabel#sub {color:#a1b3c5}
 QLabel#section {color:#c5d2df;font-weight:800;font-size:13px;padding:4px 0}
 QLabel#good {color:#7edab8}
