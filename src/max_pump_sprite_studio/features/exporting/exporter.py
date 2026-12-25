@@ -49,9 +49,13 @@ def export(p, bank, parent, kind="folder", overwrite=False, progress=idle, gmad=
                     z.writestr(zipfile.ZipInfo(f.relative_to(work).as_posix()), f.read_bytes())
         elif kind == "gma":
             artifact = work / "pack.gma"
-            if not gmad or Path(gmad).name.lower() != "gmad.exe":
-                raise ValueError("gmad.exe")
-            progress(0, 0, "gmad.exe")
+            if (
+                not gmad
+                or Path(gmad).name.lower() not in ("gmad.exe", "gmad", "gmad_linux", "gmad_osx")
+                or not Path(gmad).is_absolute()
+            ):
+                raise ValueError("gmad")
+            progress(0, 0, Path(gmad).name)
             proc = subprocess.run(
                 [str(gmad), "create", "-folder", str(root), "-out", str(artifact)],
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
@@ -60,9 +64,7 @@ def export(p, bank, parent, kind="folder", overwrite=False, progress=idle, gmad=
                 timeout=300,
             )
             if proc.returncode or not artifact.is_file() or not artifact.stat().st_size:
-                raise RuntimeError(
-                    (proc.stdout + proc.stderr).decode(errors="replace")[-1500:] or "gmad.exe"
-                )
+                raise RuntimeError((proc.stdout + proc.stderr).decode(errors="replace")[-1500:] or "gmad")
         progress(1, 1, target.name)
         check()
         if target.exists() and target.is_dir():

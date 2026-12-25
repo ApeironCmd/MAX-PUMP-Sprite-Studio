@@ -1,4 +1,5 @@
 from pathlib import Path
+import sys
 
 base = Path(SPECPATH)
 src = base / "src"
@@ -18,5 +19,5 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz, a.scripts, a.binaries, a.datas, [],
     name="MAX-PUMP Sprite Studio", debug=False, strip=False, upx=False,
-    console=False, icon=str(package / "assets/studio.ico"),
+    console=False, icon=str(package / "assets/studio.ico") if sys.platform=="win32" else None,
 )

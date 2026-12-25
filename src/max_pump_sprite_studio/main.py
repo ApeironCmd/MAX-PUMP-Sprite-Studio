@@ -24,6 +24,10 @@ def application():
 
 def main():
     app = application()
+    if sys.argv[1:] == ["--self-test"]:
+        from max_pump_sprite_studio.interfaces.cli.diagnostics import smoke
+
+        return smoke(app)
     if len(sys.argv) == 3 and sys.argv[1] == "--verify-reference":
         from max_pump_sprite_studio.interfaces.cli.diagnostics import verify
 

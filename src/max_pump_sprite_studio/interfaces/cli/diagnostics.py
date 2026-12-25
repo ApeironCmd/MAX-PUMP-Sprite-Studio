@@ -69,3 +69,35 @@ def verify(app, reference):
         finally:
             window.dirty = False
             window.close()
+
+
+def smoke(app):
+    """Check resources, draw a frame, then round-trip a layered project offline."""
+    from max_pump_sprite_studio.core.models import Asset
+    from max_pump_sprite_studio.features.rendering.layers import composite, load_layers, store_layers
+    from max_pump_sprite_studio.features.rendering.render_engine import render
+    from max_pump_sprite_studio.interfaces.gui.pixel import PixelEditor
+
+    with tempfile.TemporaryDirectory() as work:
+        root = Path(work)
+        window = Window(root / "settings")
+        try:
+            assert window.open_demo()
+            d = PixelEditor(window, window.p, window.bank, "run_1")
+            d.show()
+            app.processEvents()
+            d.new_layer()
+            d.apply_pixels(lambda im: im.paste((255, 10, 20, 255), (3, 2, 6, 9)) or im)
+            sid = store_layers(window.p, window.bank, d.layers, "edit.png")
+            window.p.assets["run_1"] = Asset(sid, edited=True)
+            d.timer.stop()
+            d.close()
+            save(window.p, window.bank, root / "test.mpsproject")
+            p = open_project(root / "test.mpsproject", root / "copy")
+            stack = load_layers(p, root / "copy", "run_1")
+            assert len(stack) == 2
+            assert render(p, root / "copy", "run_1").image.tobytes() == composite(stack).tobytes()
+            return 0
+        finally:
+            window.dirty = False
+            window.close()

@@ -186,6 +186,7 @@ class Window(Files, QMainWindow):
                     "sub",
                 ),
                 None,
+                button(tr("Updates", "Обновления"), self.check_updates, style="ghost"),
                 self.lang_button(),
             ),
             gap=12,
@@ -258,6 +259,7 @@ class Window(Files, QMainWindow):
             (tr("Import"), self.import_menu),
             (tr("Save as…"), lambda: self.save_file(True)),
             (tr("Settings"), self.metadata),
+            (tr("Check for updates", "Проверить обновления"), self.check_updates),
         ]:
             m.addAction(text, lambda checked=False, fn=fn: fn())
         file.setMenu(m)

@@ -9,37 +9,38 @@ permissions:
 
 jobs:
   package:
-    runs-on: windows-latest
-    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm, ubuntu-22.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      QT_QPA_PLATFORM: offscreen
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version-file: .python-version
-      - run: python -m pip install uv==0.14.0
-      - name: Check release tag
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: pwsh
+      - name: Install Linux GUI dependencies
+        if: runner.os == 'Linux'
         run: |
-          $version = python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])"
-          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "Expected tag v$version" }
-      - name: Test and build Windows executable
-        run: ./build.ps1
-      - run: uv lock --check
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libegl1 libxkbcommon0 libxcb-cursor0 libxcb-xkb1 libx11-xcb1 fonts-dejavu-core
+      - run: python -m pip install uv==0.14.0
+      - run: uv sync --locked
+      - run: uv run --locked pytest -q
       - run: uv build
       - run: uv run --locked python scripts/check_wheel.py
-      - name: Collect notices and checksums
-        shell: pwsh
-        run: |
-          Copy-Item LICENSE,NOTICE,README.md -Destination dist
-          Copy-Item docs -Recurse -Destination dist
-          Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
-            "$((Get-FileHash -LiteralPath $_.FullName).Hash)  $($_.Name)"
-          } | Set-Content dist/SHA256SUMS.txt -Encoding utf8
+      - run: uv run --locked python -m PyInstaller --noconfirm --clean studio.spec
+      - run: uv run --locked python scripts/package_release.py
       - uses: actions/upload-artifact@v4
         with:
-          name: MAX-PUMP-Sprite-Studio-windows-x64
-          path: dist/
+          name: Studio-${{ matrix.os }}
+          path: |
+            dist/release-*/
+            dist/*.whl
+            dist/*.tar.gz
           if-no-files-found: error

@@ -1,4 +1,5 @@
 import json
+import sys
 from copy import deepcopy
 from pathlib import Path
 
@@ -25,6 +26,69 @@ IMAGE_FILTER = "Images (" + " ".join("*" + ext for ext in IMAGE_SUFFIXES) + ")"
 
 
 class Files:
+    def check_updates(self):
+        from max_pump_sprite_studio import __version__
+        from max_pump_sprite_studio.infrastructure.updates import (
+            RELEASES,
+            install,
+            latest,
+            platform_asset,
+            select_release,
+        )
+
+        title = tr("Updates", "Обновления") + " · " + __version__
+        if getattr(self, "updated", False):
+            return QMessageBox.information(self, title, tr("Restart Studio", "Перезапустите редактор"))
+
+        def check(cb):
+            data = latest()
+            release = select_release(data, platform_asset())
+            return (data["tag_name"], release)
+
+        result = task(self, title, check)
+        if not result:
+            return
+        tag, release = result
+        if not release:
+            return QMessageBox.information(
+                self, title, tr("Latest stable release", "Последняя стабильная версия") + " · " + tag
+            )
+        if not getattr(sys, "frozen", False):
+            return QMessageBox.information(
+                self,
+                title,
+                tr(
+                    "Update your Python environment or download the portable build",
+                    "Обновите окружение Python или скачайте переносимую сборку",
+                )
+                + "\n"
+                + RELEASES
+                + "/tag/"
+                + tag,
+            )
+        if not ask(
+            self,
+            tr(
+                "Update the portable executable and keep a backup?",
+                "Обновить программу и оставить резервную копию?",
+            )
+            + f"\n{tag} · {release.size / 1024**2:.1f} MiB\n{release.name}",
+        ):
+            return
+        backup = task(self, title, lambda cb: install(release, Path(sys.executable), cb))
+        if backup:
+            self.updated = True
+            QMessageBox.information(
+                self,
+                title,
+                tr(
+                    "Save your project and restart Studio. Backup",
+                    "Сохраните проект и перезапустите редактор. Резервная копия",
+                )
+                + "\n"
+                + str(backup),
+            )
+
     def write_settings(self):
         tmp = self.home / (uid() + ".tmp")
         tmp.write_text(json.dumps(self.settings, ensure_ascii=False), encoding="utf8")
@@ -516,7 +580,7 @@ class Files:
             tr("Folder"),
             "ZIP",
             tr("Garry’s Mod addons folder", "Папка addons Garry’s Mod"),
-            "GMA · gmad.exe",
+            "GMA · gmad",
         ]
         choice, ok = QInputDialog.getItem(self, tr("Export"), tr("Format", "Формат"), options, 0, False)
         if not ok:
@@ -527,11 +591,14 @@ class Files:
         start = self.settings.get("out", "")
         if n == 2:
             start = self.settings.get(
-                "addons", r"C:\Program Files (x86)\Steam\steamapps\common\GarrysMod\garrysmod\addons"
+                "addons",
+                str(Path.home())
+                if sys.platform != "win32"
+                else r"C:\Program Files (x86)\Steam\steamapps\common\GarrysMod\garrysmod\addons",
             )
         if n == 3:
             gmad = QFileDialog.getOpenFileName(
-                self, "gmad.exe", self.settings.get("gmad", ""), "gmad.exe (gmad.exe)"
+                self, "gmad", self.settings.get("gmad", ""), "gmad (gmad.exe gmad gmad_linux gmad_osx)"
             )[0]
             if not gmad:
                 return

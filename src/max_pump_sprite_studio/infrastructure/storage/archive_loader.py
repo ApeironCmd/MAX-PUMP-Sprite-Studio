@@ -37,7 +37,7 @@ def linked(p):
 
 def rar_backend():
     for var, folder, exe in [("UNRAR_TOOL", "WinRAR", "UnRAR.exe"), ("SEVENZIP_TOOL", "7-Zip", "7z.exe")]:
-        for root in ("ProgramFiles", "ProgramFiles(x86)"):
+        for root in ("ProgramFiles", "ProgramFiles(x86)") if os.name == "nt" else ():
             path = Path(os.environ.get(root, "C:/Program Files")) / folder / exe
             if path.is_file():
                 setattr(rarfile, var, str(path))
@@ -45,9 +45,7 @@ def rar_backend():
     try:
         rarfile.tool_setup(bsdtar=False, unar=False, force=True)
     except rarfile.RarCannotExec as error:
-        raise RuntimeError(
-            "Установите WinRAR (UnRAR.exe) или 7-Zip / Install WinRAR or 7-Zip for RAR support"
-        ) from error
+        raise RuntimeError("Установите unrar или 7-Zip / Install unrar or 7-Zip for RAR support") from error
 
 
 def extract(src: Path, dest: Path, progress=idle):
