@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QFileDialog,
+    QInputDialog,
     QLabel,
     QMessageBox,
     QPushButton,
@@ -59,7 +60,8 @@ def test_bundled_typography(window):
         (window, "Geologica", 400),
         (window.tree, "Geologica", 500),
         (window.akane_btn, "Geologica", 600),
-        (window.findChild(QLabel, "section"), "Geologica", 800),
+        (window.findChild(QLabel, "section"), "Geologica", 600),
+        (window.inspector.title, "Geologica", 600),
         (window.findChild(QLabel, "brand"), "Unbounded", 900),
         (window.logo, "Unbounded", 900),
     ):
@@ -67,7 +69,7 @@ def test_bundled_typography(window):
         info = QFontInfo(widget.font())
         assert info.family() == family
         assert widget.font().weight() == weight
-        if weight >= 800:
+        if widget.objectName() in ("section", "subtitle", "brand"):
             # CoreText reports an approximate named weight for variable fonts.
             assert widget.font().variableAxisValue(QFont.Tag("wght")) == weight
         else:
@@ -192,6 +194,12 @@ def test_edit(window, tmp_path):
     w.history(False)
     assert w.asset().t.x == 0
     w.history(True)
+    assert w.asset().t.x == 20
+    assert not w.inspector.paste_btn.isEnabled()
+    w.inspector.copy()
+    assert w.inspector.paste_btn.isEnabled()
+    w.inspector.x.setValue(8)
+    w.inspector.paste_btn.click()
     assert w.asset().t.x == 20
     w.gallery.selectAll()
     w.inspector.apply(False)
@@ -343,9 +351,13 @@ def test_small_image_controls(window):
     w.original.click()
     wait_for_canvas(c)
     assert c.size_hint == (64, 128) and w.icon_controls.isVisible()
+    assert w.caption.toolTip() == w.p.sources[w.asset().source]
+    w.drag_image(12, 4)
+    assert w.p.dump() == before
     w.original.click()
     wait_for_canvas(c)
     assert not c.small and w.view_scale.value() == 100
+    assert w.caption.toolTip() == w.caption.text()
     assert w.p.dump() == before
 
 
@@ -556,6 +568,18 @@ def test_akane_navigation_and_save_guard(tmp_path, monkeypatch):
         assert w.path is None and not w.dirty and not w.settings.get("recent")
         assert w.p.token == "akane" and len(w.p.emotions) == 27
         assert w.tree.topLevelItem(0) == w.nodes["full"].parent()
+        wait_for_canvas(w.canvas)
+        for width in (1024, 1152, 1440):
+            w.resize(width, 720)
+            pause()
+            assert w.bg.width() >= w.bg.sizeHint().width()
+            assert not w.caption.isVisible() or w.caption.width() >= w.caption.sizeHint().width()
+            assert (
+                w.search.width()
+                >= w.search.fontMetrics().horizontalAdvance(w.search.placeholderText()) + 20
+            )
+            assert w.detail.width() >= w.detail.fontMetrics().horizontalAdvance(w.detail.text())
+            assert w.add_btn.text() or (w.add_btn.toolTip() and not w.add_btn.icon().isNull())
         w.emoji_parts["portrait"].click()
         w.prev_pose.click()
         assert w.eid == w.p.emotions[-1].id
@@ -564,8 +588,19 @@ def test_akane_navigation_and_save_guard(tmp_path, monkeypatch):
         assert w.key == "portrait" and w.eid == w.p.main
         w.search.setText("emoji/12_m.png")
         assert w.gallery.model().rowCount() == 1
+        assert not w.duplicate_btn.isEnabled() and not w.inspector.apply_selected_btn.isEnabled()
+        w.edit_selection("Select all")
+        assert w.duplicate_btn.isEnabled() and w.inspector.apply_selected_btn.isEnabled()
+        assert not w.main_btn.isEnabled()
+        monkeypatch.setattr(QInputDialog, "getText", lambda *a, **kw: pytest.fail("Hidden rename target"))
+        w.edit_selection("Rename")
+        assert w.eid == w.p.main and not w.dirty
+        w.search.setText("absent.png")
+        assert not w.duplicate_btn.isEnabled() and not w.inspector.apply_selected_btn.isEnabled()
+        w.search.setText("emoji/12_m.png")
         w.next_pose.click()
         assert w.eid == w.p.emotions[11].id
+        assert w.main_btn.isEnabled()
         w.tree.setCurrentItem(w.nodes["hud"])
         w.tabs.setCurrentIndex(1)
         w.emoji_parts["full"].click()
@@ -694,7 +729,7 @@ def test_create_layered_character(window, monkeypatch, tmp_path):
 
 def test_art_tools(window, monkeypatch):
     from PySide6.QtGui import QFont
-    from PySide6.QtWidgets import QFontDialog, QInputDialog
+    from PySide6.QtWidgets import QFontDialog
 
     from max_pump_sprite_studio.interfaces.gui.pixel import TOOLS
 

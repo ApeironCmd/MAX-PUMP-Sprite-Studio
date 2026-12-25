@@ -3,7 +3,6 @@ from copy import deepcopy
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
-    QAbstractSpinBox,
     QCheckBox,
     QColorDialog,
     QDialog,
@@ -87,6 +86,8 @@ class Inspector(QScrollArea):
         self.angle = spin(-360, 360, 0, 1, 1)
         self.angle.setSuffix("°")
         for b in (self.x, self.y, self.scale, self.angle):
+            b.setMinimumWidth(56)
+            b.setAlignment(Qt.AlignRight)
             b.valueChanged.connect(self.values)
         add(row(self.mode, self.scale))
         add(row(label("X"), self.x, label("Y"), self.y))
@@ -95,34 +96,42 @@ class Inspector(QScrollArea):
         self.h.setCheckable(True)
         self.v.setCheckable(True)
         add(row(label(tr("Rotation")), self.angle, self.h, self.v))
-        add(row(*[button(tr(key), lambda key=key: self.align(key)) for key in ["Left", "Center", "Right"]]))
+        alignment = [
+            button(tr(key), lambda key=key: self.align(key))
+            for key in ("Left", "Center", "Right", "Top", "Bottom")
+        ]
         add(
-            row(
-                button(tr("Top"), lambda: self.align("Top")),
-                button(tr("Bottom"), lambda: self.align("Bottom")),
-                button(tr("Crop", "Обрезка"), self.crop),
+            col(
+                row(*alignment[:3], gap=4),
+                row(*alignment[3:], button(tr("Crop", "Обрезка"), self.crop), gap=4),
+                gap=4,
             )
         )
+        self.paste_btn = button(tr("Paste"), self.paste, style="ghost")
+        self.paste_btn.setEnabled(False)
         add(
             row(
-                button(tr("Reset"), lambda: self.set_t(Transform())),
-                button(tr("Copy"), self.copy),
-                button(tr("Paste"), self.paste),
+                button(tr("Reset"), lambda: self.set_t(Transform()), style="ghost"),
+                button(tr("Copy"), self.copy, style="ghost"),
+                self.paste_btn,
+                gap=4,
             )
         )
+        self.apply_selected_btn = button(
+            tr("Apply to selection", "К выделенным"), lambda: self.ask_fields(False)
+        )
+        apply_all = button(tr("Apply to all", "Ко всем"), lambda: self.ask_fields(True))
+        apply_all.setToolTip(tr("Includes emotions hidden by search", "Включая эмоции, скрытые поиском"))
         self.batch = col(
             label(tr("Emotion group", "Группа эмоций"), "section"),
             button(tr("Group settings", "Общая рамка и положение"), self.group),
-            row(
-                button(tr("Apply to selection", "К выделенным"), lambda: self.ask_fields(False)),
-                button(tr("Apply to all", "Ко всем"), lambda: self.ask_fields(True)),
-            ),
+            row(self.apply_selected_btn, apply_all),
         )
         add(self.batch)
         self.tip = label(
             tr(
-                "Drag to move · Wheel to zoom\nMiddle button to pan",
-                "Перетащите спрайт мышью\nКолесо — масштаб, зажатое колесо — сдвиг холста",
+                "Drag to move · Scroll to zoom\nHold the middle button to pan",
+                "Тяните спрайт · Колесо — масштаб\nЗажмите колесо для сдвига холста",
             ),
             "sub",
         )
@@ -131,8 +140,6 @@ class Inspector(QScrollArea):
         layout.addStretch()
         self.setWidget(pane)
         self.source_signature = None
-        for b in pane.findChildren(QAbstractSpinBox):
-            b.setMinimumWidth(54)
 
     def fill(self):
         self.loading = True
@@ -272,6 +279,7 @@ class Inspector(QScrollArea):
 
     def copy(self):
         self.clipboard = deepcopy(self.w.asset().t)
+        self.paste_btn.setEnabled(True)
 
     def paste(self):
         if self.clipboard:

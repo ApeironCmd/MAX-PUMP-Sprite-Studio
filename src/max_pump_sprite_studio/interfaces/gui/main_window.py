@@ -50,6 +50,12 @@ from max_pump_sprite_studio.interfaces.gui.inspector import Inspector
 
 from . import common
 
+SAVE_KEY = "Ctrl+S"
+PREVIEW_KEY = "F5"
+EXPORT_KEY = "Ctrl+E"
+UNDO_KEY = "Ctrl+Z"
+REDO_KEY = "Ctrl+Y"
+
 
 class Window(Files, QMainWindow):
     def __init__(self, home=None):
@@ -89,12 +95,12 @@ class Window(Files, QMainWindow):
             ("Ctrl+,", self.preferences),
             ("Ctrl+O", self.open),
             ("Ctrl+N", self.new),
-            ("Ctrl+S", self.save_file),
+            (SAVE_KEY, self.save_file),
             ("Ctrl+Shift+S", lambda: self.save_file(True)),
-            ("Ctrl+Z", lambda: self.history(False)),
-            ("Ctrl+Y", lambda: self.history(True)),
-            ("Ctrl+E", self.export_menu),
-            ("F5", self.preview),
+            (UNDO_KEY, lambda: self.history(False)),
+            (REDO_KEY, lambda: self.history(True)),
+            (EXPORT_KEY, self.export_menu),
+            (PREVIEW_KEY, self.preview),
             ("Ctrl+Shift+E", self.edit_art),
         ]:
             shortcut = QShortcut(QKeySequence(seq), self)
@@ -384,11 +390,20 @@ class Window(Files, QMainWindow):
         self.logo.customContextMenuRequested.connect(lambda _: self.preferences())
         self.logo_settings = self.settings_button()
         self.undo_btn = tool("undo", tr("Undo"), lambda: self.history(False))
-        self.undo_btn.setToolTip(tr("Undo") + "   Ctrl+Z")
         self.redo_btn = tool("redo", tr("Redo"), lambda: self.history(True))
-        self.redo_btn.setToolTip(tr("Redo") + "   Ctrl+Y")
         for control in (self.undo_btn, self.redo_btn):
             control.setObjectName("ghost")
+        save = button(tr("Save"), self.save_file, "save", "ghost")
+        preview = button(tr("Preview"), self.preview, "play", "ghost")
+        export = button(tr("Export"), self.export_menu, "export", "primary")
+        for control, key in (
+            (self.undo_btn, UNDO_KEY),
+            (self.redo_btn, REDO_KEY),
+            (save, SAVE_KEY),
+            (preview, PREVIEW_KEY),
+            (export, EXPORT_KEY),
+        ):
+            control.setToolTip((control.text() or control.accessibleName()) + "   " + key)
         bar = row(
             self.logo,
             self.logo_settings,
@@ -397,11 +412,11 @@ class Window(Files, QMainWindow):
             self.undo_btn,
             self.redo_btn,
             None,
-            button(tr("Save"), self.save_file, "save", "ghost"),
+            save,
             button(tr("Auto Port", "Авто-Порт"), self.port, "port", "ghost"),
-            button(tr("Preview"), self.preview, "play", "ghost"),
+            preview,
             button(tr("Validate"), self.check, "check", "ghost"),
-            button(tr("Export"), self.export_menu, "export", "primary"),
+            export,
             self.lang_button(),
             pad=8,
             gap=4,
@@ -414,7 +429,7 @@ class Window(Files, QMainWindow):
         self.name_btn.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
-        self.tree.setIndentation(18)
+        self.tree.setIndentation(24)
         self.tree.setRootIsDecorated(False)
         self.tree.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.nodes = {}
@@ -426,25 +441,17 @@ class Window(Files, QMainWindow):
             "Core": "layers",
             "Pixel scenes": "pixel",
         }
+        heading = common.heading_weight(self.tree.font(), QFont.DemiBold)
         for group, keys in {"Emoji": list(PARTS), **MAX["groups"]}.items():
-            parent = QTreeWidgetItem(self.tree, [tr(group)])
+            title = tr("Emoji · Player & Court", "Emoji · Игрок и Суд") if group == "Emoji" else tr(group)
+            parent = QTreeWidgetItem(self.tree, [title])
             parent.setForeground(0, QColor("#a1b3c5"))
             parent.setIcon(0, icon(icons[group], "#a1b3c5"))
-            f = common.heading_weight(QFont("Geologica"), QFont.ExtraBold)
-            f.setPixelSize(13)
-            parent.setFont(0, f)
+            parent.setFont(0, heading)
             parent.setFlags(Qt.ItemIsEnabled)
-            if group == "Emoji":
-                parent.setText(0, tr("Emoji · Player & Court", "Emoji · Игрок и Суд"))
-                parent.setIcon(0, icon("emoji", "#5ad7ff"))
-                parent.setForeground(0, QColor("#5ad7ff"))
-                parent.setSizeHint(0, QSize(0, 38))
             for k in keys:
                 item = QTreeWidgetItem(parent, [tr(k.title()) if k in PARTS else k + ".png"])
                 item.setData(0, Qt.UserRole, k)
-                if k in PARTS:
-                    item.setFont(0, common.heading_weight(QFont(f), QFont.DemiBold))
-                    item.setSizeHint(0, QSize(0, 36))
                 self.nodes[k] = item
             parent.setExpanded(True)
         self.tree.currentItemChanged.connect(self.tree_change)
@@ -480,6 +487,8 @@ class Window(Files, QMainWindow):
         self.canvas.ready.connect(self.render_info)
         self.view_scale = spin(10, 1600, 100, 10)
         self.view_scale.setSuffix("%")
+        self.view_scale.setFixedWidth(80)
+        self.view_scale.setAlignment(Qt.AlignRight)
         self.view_scale.valueChanged.connect(self.zoom)
         self.canvas.zoomed.connect(lambda z: self.view_scale.setValue(round(z * 100)))
         self.bg = combo(
@@ -494,34 +503,35 @@ class Window(Files, QMainWindow):
         self.bg.currentIndexChanged.connect(self.overlay)
         self.onion.toggled.connect(self.draw)
         self.caption = label("", "section")
-        self.caption.setMinimumWidth(60)
-        self.caption.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        policy = QSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        policy.setRetainSizeWhenHidden(True)
+        self.caption.setSizePolicy(policy)
         self.clip = label("", "alert")
         self.detail = label("", "sub")
         self.detail.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.detail.setWordWrap(True)
         self.icon_controls = self.canvas.small_controls()
-        self.original = button(tr("Original", "Оригинал"), self.draw, "layers")
-        self.original.setToolTip(tr("Original", "Оригинал"))
+        self.original = tool("layers", tr("Original", "Оригинал"), self.draw)
         self.original.setCheckable(True)
         top = row(self.caption, self.original, self.guides, self.onion, self.bg, self.view_scale, pad=8)
         top.layout().setStretch(0, 1)
-        return col(
-            top,
-            self.canvas,
-            row(self.detail, self.clip, self.icon_controls, pad=4),
-            gap=0,
-        )
+        top.installEventFilter(self)
+        bottom = row(self.detail, self.clip, self.icon_controls, pad=4)
+        bottom.layout().setStretch(0, 1)
+        return col(top, self.canvas, bottom, gap=0)
 
     def galleries(self):
         self.tabs = QTabWidget()
         self.gallery = Gallery(True)
         self.sources = Gallery()
         self.search = QLineEdit()
-        self.search.setPlaceholderText(tr("Name or number", "Имя или номер"))
+        self.search.setPlaceholderText(tr("Search", "Поиск"))
+        self.search.setToolTip(tr("Search by name, number or filename", "Поиск по имени, номеру или файлу"))
         self.search.setMaximumWidth(184)
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.fill_gallery)
         self.gallery.selectionModel().currentChanged.connect(self.gallery_click)
+        self.gallery.selectionModel().selectionChanged.connect(self.update_selection_actions)
         self.gallery.clicked.connect(self.gallery_click)
         self.gallery.moved.connect(self.reorder)
         self.gallery.setContextMenuPolicy(Qt.CustomContextMenu)
@@ -530,12 +540,16 @@ class Window(Files, QMainWindow):
         self.sources.doubleClicked.connect(lambda i: self.assign(self.sources.key(i)))
         self.sources.clicked.connect(lambda i: self.show_source(self.sources.key(i)))
         self.tabs.currentChanged.connect(self.draw)
+        self.add_btn = tool("plus", tr("Add"), self.add_files)
+        self.main_btn = button(tr("Main", "Основная"), self.make_main)
+        self.duplicate_btn = button(tr("Duplicate"), lambda: self.edit_selection("Duplicate"))
+        self.actions_btn = button(tr("Actions…", "Действия…"), self.emo_menu)
         bar = row(
             self.search,
-            button(tr("Add"), self.add_files, "plus"),
-            button(tr("Main", "Основная"), self.make_main),
-            button(tr("Duplicate"), lambda: self.edit_selection("Duplicate")),
-            button(tr("Actions…", "Действия…"), self.emo_menu),
+            self.add_btn,
+            self.main_btn,
+            self.duplicate_btn,
+            self.actions_btn,
             None,
             pad=8,
         )
@@ -567,14 +581,18 @@ class Window(Files, QMainWindow):
 
     def eventFilter(self, watched, event):
         if watched is getattr(self, "middle", None) and event.type() == event.Type.Resize:
-            compact = event.size().width() < 560
-            self.original.setText("" if compact else tr("Original", "Оригинал"))
-            self.view_scale.setFixedWidth(74 if compact else 96)
-            self.bg.setFixedWidth(86 if compact else 100)
-            self.caption.setVisible(event.size().width() >= 512)
+            compact = event.size().width() < 640
+            for control in (self.original, self.add_btn):
+                control.setText("" if compact else control.accessibleName())
             for b in self.emoji_parts.values():
-                b.setMinimumWidth(0 if compact else 78)
+                b.setMinimumWidth(0 if compact else 80)
             self.tabs.setTabIcon(0, QIcon() if compact else icon("emoji", "#5ad7ff"))
+        elif (
+            event.type() in (event.Type.Resize, event.Type.LayoutRequest)
+            and watched is self.caption.parentWidget()
+        ):
+            available = watched.width() - watched.layout().minimumSize().width()
+            self.caption.setVisible(available >= self.caption.sizeHint().width())
         return super().eventFilter(watched, event)
 
     def select_part(self, key):
@@ -739,6 +757,7 @@ class Window(Files, QMainWindow):
         if not sid:
             return
         self.caption.setText(tr("Source"))
+        self.caption.setToolTip(self.p.sources.get(sid, ""))
         self.canvas.request(self.p, self.bank, self.key, source=sid)
 
     def drag_image(self, x, y):
@@ -782,18 +801,29 @@ class Window(Files, QMainWindow):
                 continue
             preview = PairPreview.snapshot(self.bank, e, self.p.groups)
             items.append((e.id, name, preview, f"{e.index} → {n}   {e.name}\n{files}"))
-        for b in (self.prev_pose, self.next_pose):
+        for b in (self.prev_pose, self.next_pose, self.actions_btn):
             b.setEnabled(bool(items))
         self.gallery.fill(items, selected)
+        self.update_selection_actions()
         self.tabs.setTabText(0, f"Emoji   {len(items)}")
         self.tabs.setTabText(1, tr("Sources") + "   " + str(len(self.p.sources)))
         self.refreshing = was
+
+    def update_selection_actions(self, *changes):
+        # Gallery.fill restores selected rows one at a time. Read them once after the reset.
+        if changes and self.refreshing:
+            return
+        selected = self.gallery.selected()
+        self.main_btn.setEnabled(self.eid in selected)
+        self.duplicate_btn.setEnabled(bool(selected))
+        self.inspector.apply_selected_btn.setEnabled(bool(selected))
 
     def gallery_click(self, index, *args):
         if self.refreshing or not index.isValid():
             return
         self.original.setChecked(False)
         self.eid = self.gallery.key(index)
+        self.update_selection_actions()
         if self.key not in PARTS:
             self.key = "full"
         self.refresh(False)
@@ -810,9 +840,13 @@ class Window(Files, QMainWindow):
     def emo_menu(self, *args):
         from PySide6.QtGui import QCursor
 
+        if not self.actions_btn.isEnabled():
+            return
         menu = QMenu(self)
         for key in ["Rename", "Enable", "Disable", "Select all", "Delete"]:
-            menu.addAction(tr(key), lambda checked=False, key=key: self.edit_selection(key))
+            action = menu.addAction(tr(key), lambda checked=False, key=key: self.edit_selection(key))
+            if key != "Select all":
+                action.setEnabled((self.main_btn if key == "Rename" else self.duplicate_btn).isEnabled())
         menu.exec(QCursor.pos())
         menu.deleteLater()
 
@@ -820,7 +854,7 @@ class Window(Files, QMainWindow):
         if key == "Select all":
             return self.gallery.selectAll()
         ids = self.gallery.selected()
-        if not ids:
+        if not ids or (key == "Rename" and self.eid not in ids):
             return
         p = self.p
         if key == "Rename":
@@ -855,7 +889,7 @@ class Window(Files, QMainWindow):
 
     def make_main(self):
         e = self.p.emotion(self.eid)
-        if e:
+        if e and self.eid in self.gallery.selected():
             e.enabled = True
             choose_main(self.p, self.eid)
             self.changed()

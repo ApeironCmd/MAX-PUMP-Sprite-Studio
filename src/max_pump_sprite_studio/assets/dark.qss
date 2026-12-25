@@ -4,7 +4,6 @@ QLabel,QCheckBox,QRadioButton {background:transparent}
 QToolTip,QMenu {background:#202b36;color:#e5edf5;border:1px solid #354452;padding:4px}
 QMenu::item {padding:8px 24px}
 QMenu::item:selected,QMenuBar::item:selected {background:#21435c}
-QMenu::item:disabled {color:#8091a1}
 QWidget#home,QWidget#home .QWidget {background:#0b1016}
 QWidget#home QLabel {background:transparent}
 QWidget#toolbar {border-bottom:1px solid #2a3643}
@@ -34,17 +33,19 @@ QPushButton:hover,QToolButton:hover,QPushButton#ghost:hover,QPushButton#recent:h
 QPushButton#primary:hover,QPushButton#import:hover {background:#86e4ff;border-color:#86e4ff}
 QPushButton:pressed,QPushButton:checked,QPushButton#ghost:pressed {background:#1b4058;border-color:#58b7e5}
 QPushButton#primary:pressed,QPushButton#import:pressed {background:#37b8e4}
-QPushButton:disabled,QPushButton#ghost:disabled {color:#8190a0;background:transparent;border-color:transparent}
+QPushButton:disabled,QPushButton#ghost:disabled,QPushButton#part:disabled,QPushButton#demo:disabled {
+    background:transparent;border-color:transparent
+}
 QPushButton:focus,QPushButton#ghost:focus,QPushButton#recent:focus,QToolButton:focus {border-color:#5ad7ff}
 QPushButton#primary:focus,QPushButton#import:focus {border-color:#ffffff}
 QPushButton, QToolButton, QTabBar, QMenu, QMenuBar, QComboBox, QTreeWidget {font-weight:500}
-QHeaderView, QGroupBox::title {font-weight:800}
-QLabel#subtitle {font-size:15px;font-weight:800;color:#f3f5f6}
+QHeaderView, QGroupBox::title {font-weight:600}
+QLabel#subtitle {font-size:15px;color:#f3f5f6}
 QPushButton#brand {background:transparent;border-color:transparent;padding:0 3px}
 QPushButton#brand:hover,QPushButton#brand:focus {background:#21435c;border-color:#5ad7ff}
 QPushButton#brand,QLabel#brand {font-family:"Unbounded";font-size:16px;font-weight:900;color:#f3f5f6}
 QLabel#sub {color:#a1b3c5}
-QLabel#section {color:#c5d2df;font-weight:800;font-size:13px;padding:4px 0}
+QLabel#section {color:#c5d2df;padding:4px 0}
 QLabel#good {color:#7edab8}
 QLabel#alert {color:#ffc489}
 QLineEdit,QComboBox,QSpinBox,QDoubleSpinBox,QPlainTextEdit {
@@ -56,21 +57,20 @@ QComboBox::drop-down {width:20px;border:0}
 QComboBox::down-arrow {image:url("@assets@/down.svg");width:10px;height:8px}
 QComboBox QAbstractItemView {background:#202b36;selection-background-color:#21435c;selection-color:white}
 QTreeWidget,QListView,QTableWidget,QScrollArea {border:0;outline:0;background:#151c24}
-QTreeWidget::item {height:30px;padding-left:4px;border-radius:4px}
-QTreeWidget::item:hover,QListView::item:hover {background:#263442}
-QTreeWidget::item:selected,QTreeWidget::branch:selected {background:#1c4058;color:#f5fbff}
-QTreeWidget::branch:selected {border-left:3px solid #5ad7ff}
-QTreeWidget::item:selected:focus {background:#205372}
+QTreeWidget::item {height:32px;padding-left:4px;border-top-right-radius:4px;border-bottom-right-radius:4px}
+QTreeWidget::item:hover,QTreeWidget::branch:hover,QListView::item:hover {background:#263442}
+QTreeWidget::item:selected,QTreeWidget::branch:selected,QListView::item:selected {background:#21435c;color:white}
+QTreeWidget::branch:selected {border-left:4px solid #5ad7ff}
+QTreeWidget::item:focus {border-right:2px solid #aeedff}
 QListWidget#issues::indicator {width:15px;height:15px;border:1px solid #7993a7;border-radius:4px;background:#0d141c;margin-right:6px}
 QListWidget#issues::indicator:checked {background:#5ad7ff;border-color:#5ad7ff;image:url("@assets@/check.svg")}
 QListView::item {padding:4px;border:1px solid transparent;border-radius:6px}
-QListView::item:selected {background:#21435c;border-color:#5ad7ff;color:white}
-QListView::item:selected:focus {border-color:#aeedff}
+QListView::item:selected {border-color:#5ad7ff}
+QListView::item:focus {border-color:#aeedff}
 QHeaderView::section,QTabBar::tab {background:#151c24;border:0;border-bottom:2px solid transparent;padding:8px 12px;color:#a1b3c5}
 QTabBar::tab:hover {color:#e5edf5}
-QTabBar::tab:selected {border-bottom-color:#5ad7ff;color:#f4fbff}
+QTabBar::tab:selected {border-bottom-color:#5ad7ff;color:#5ad7ff}
 QTabWidget::pane {border:0}
-QTabBar::tab:first:selected {font-weight:600;color:#5ad7ff}
 QSplitter::handle {background:#0a1016}
 QSplitter::handle:hover {background:#3e7897}
 QScrollBar {background:#151c24;width:12px;height:12px}
@@ -85,7 +85,8 @@ QCheckBox {spacing:8px}
 QCheckBox::indicator {width:14px;height:14px;border:1px solid #687c90;border-radius:4px;background:#0d141c}
 QCheckBox::indicator:checked {background:#5ad7ff;border-color:#5ad7ff;image:url("@assets@/check.svg")}
 QCheckBox::indicator:focus,QCheckBox::indicator:hover {border-color:#a6eaff}
-QCheckBox:disabled,QLabel:disabled {color:#8190a0}
+QMenu::item:disabled,QCheckBox:disabled,QLabel:disabled,QPushButton:disabled,
+QPushButton#ghost:disabled,QPushButton#part:disabled,QPushButton#demo:disabled {color:#8b9bac}
 QSpinBox::up-button,QDoubleSpinBox::up-button,QSpinBox::down-button,QDoubleSpinBox::down-button {background:#253140;border-radius:4px;width:16px}
 QSpinBox::up-button:hover,QDoubleSpinBox::up-button:hover,QSpinBox::down-button:hover,QDoubleSpinBox::down-button:hover {background:#405567}
 QSpinBox::up-arrow,QDoubleSpinBox::up-arrow {image:url("@assets@/up.svg");width:10px;height:8px}

@@ -104,7 +104,6 @@ Onion skin|Калька
 Pixel editor|Пиксельный редактор
 Add|Добавить
 Rename|Переименовать
-Select all|Выбрать всё
 Run|Бег
 Static|Статика
 Character|Персонаж
@@ -157,7 +156,7 @@ def icon(name, color="#c5d2df"):
 
 
 def heading_weight(font, weight):
-    # CoreText may map ExtraBold to Bold. Pin the variable font axis as well.
+    # CoreText may approximate named weights. Pin the variable font axis as well.
     font.setWeight(weight)
     font.setVariableAxis(QFont.Tag("wght"), float(weight))
     return font
@@ -189,7 +188,7 @@ def tool(symbol, title, callback):
 def label(text, style=""):
     b = QLabel(text)
     if style in ("section", "subtitle", "brand"):
-        b.setFont(heading_weight(b.font(), QFont.Black if style == "brand" else QFont.ExtraBold))
+        b.setFont(heading_weight(b.font(), QFont.Black if style == "brand" else QFont.DemiBold))
     b.setTextFormat(Qt.PlainText)
     b.setObjectName(style)
     return b
