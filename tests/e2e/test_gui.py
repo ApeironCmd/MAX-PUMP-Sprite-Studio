@@ -567,3 +567,104 @@ def test_repair_recheck_cancelled(window, monkeypatch):
     monkeypatch.setattr(Report, "exec", review)
     assert not w.check()
     assert w.p.dump() == before
+
+
+def test_create_layered_character(window, monkeypatch, tmp_path):
+    from max_pump_sprite_studio.features.exporting.exporter import export
+    from max_pump_sprite_studio.features.rendering.layers import load_layers
+    from max_pump_sprite_studio.features.rendering.render_engine import render
+    from max_pump_sprite_studio.infrastructure.storage.project_manager import save
+
+    w = window
+    w.dirty = False
+    bank = tmp_path / "empty"
+    bank.mkdir()
+    w.install_project(Project(), bank)
+    before = w.p.dump()
+
+    def paint(d):
+        d.show()
+        pause()
+        d.new_layer()
+        d.width_px.setValue(28)
+        QTest.mouseClick(d.grid, Qt.LeftButton, pos=d.grid.area.center())
+        assert d.flatten().getbbox()
+        d.setting(opacity=80)
+        return 1
+
+    monkeypatch.setattr(PixelEditor, "exec", paint)
+    w.edit_art("full", blank=True)
+    assert w.p.version == 2 and len(w.p.emotions) == 1 and w.asset().edited
+    pose = w.p.emotions[0]
+    assert pose.full.source == pose.portrait.source
+    first = w.p.dump()
+    w.history(False)
+    assert before == w.p.dump()
+    w.history(True)
+    assert first == w.p.dump()
+    w.select_part("portrait")
+    w.asset().t.x = 23
+    w.edit_art()
+    assert w.asset().source != pose.full.source and w.asset().t.x == 23
+    save(w.p, bank, tmp_path / "edit.mpsproject")
+    copy = tmp_path / "reload"
+    p = open_project(tmp_path / "edit.mpsproject", copy)
+    stack = load_layers(p, copy, "portrait", p.main)
+    assert len(stack) == 3 and stack[-1].info.opacity == 80
+    assert render(p, copy, "portrait").box
+    assert len(list(export(p, copy, tmp_path).rglob("emoji/*.png"))) == 2
+
+
+def test_art_tools(window, monkeypatch):
+    from PySide6.QtGui import QFont
+    from PySide6.QtWidgets import QFontDialog, QInputDialog
+
+    from max_pump_sprite_studio.interfaces.gui.pixel import TOOLS
+
+    d = PixelEditor(window, window.p, window.bank, "pixel")
+    d.resize(900, 600)
+    d.show()
+    pause()
+    d.new_layer()
+
+    def drag(kind):
+        d.tools.button(next(i for i, t in enumerate(TOOLS) if t[0] == kind)).click()
+        pt = d.grid.area.center()
+        QTest.mousePress(d.grid, Qt.LeftButton, pos=pt)
+        QTest.mouseRelease(d.grid, Qt.LeftButton, pos=pt + QPoint(36, 36))
+
+    from PySide6.QtCore import QPoint
+
+    d.filled.setChecked(True)
+    drag("rectangle")
+    assert d.current().getbbox()
+    drag("select")
+    d.copy()
+    d.clear()
+    assert not d.current().getbbox()
+    d.paste()
+    assert d.current().getbbox() and len(d.layers) == 3
+    d.setting(locked=True)
+    prev = d.current()
+    d.clear()
+    assert prev is d.current()
+    d.setting(locked=False)
+    d.width_px.setValue(8)
+    drag("brush")
+    d.outline()
+    d.rotation.setValue(45)
+    d.transform()
+    monkeypatch.setattr(QInputDialog, "getText", lambda *a: ("Hi", True))
+    monkeypatch.setattr(QFontDialog, "getFont", lambda *a: (True, QFont()))
+    d.text_layer((3, 4))
+    assert d.layer.info.name == "Hi"
+    d.setting(clip=True)
+    assert d.flatten().getbbox()
+    d.replace_frames(1, [Image.new("RGBA", (20, 20), c) for c in ("red", "green")])
+    assert d.modified == {0, 1, 2} and d.idx == 1
+    d.history(d.past, d.future)
+    assert d.modified == {0} and d.idx == 0
+    d.history(d.future, d.past)
+    assert d.flatten(1).getpixel((64, 64)) == (255, 0, 0, 255)
+    d.close()
+    d.timer.stop()

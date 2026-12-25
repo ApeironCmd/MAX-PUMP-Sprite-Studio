@@ -35,12 +35,18 @@ def composite(layers):
         if not info.visible or not info.opacity:
             continue
         top = layer.image
-        if info.opacity != 100 or info.blend != "normal":
+        if info.clip or info.opacity != 100 or info.blend != "normal":
             alpha = top.getchannel("A").point(lambda x: round(x * info.opacity / 100))
             rgb = top.convert("RGB")
             if info.blend != "normal":
                 mixed = BLEND_OPS[info.blend](out.convert("RGB"), rgb)
                 rgb = Image.composite(mixed, rgb, out.getchannel("A"))
+            if info.clip:
+                # Paint into the existing silhouette without changing edge opacity.
+                clipped = Image.composite(rgb, out.convert("RGB"), alpha)
+                clipped.putalpha(out.getchannel("A"))
+                out = clipped
+                continue
             rgb.putalpha(alpha)
             top = rgb
         out = Image.alpha_composite(out, top)
@@ -136,6 +142,21 @@ def draw_mark(im, kind, start, end, color, width, filled=False, mirror=False):
             for x, y in (start, end):
                 left, top = x - width // 2, y - width // 2
                 draw.ellipse((left, top, left + width - 1, top + width - 1), fill=ink)
+
+
+def soft_stroke(im, start, end, color, width, mirror):
+    from math import ceil, dist
+
+    steps = max(1, ceil(dist(start, end) / max(1, width / 5)))
+    dab = Image.new("RGBA", (width, width), color)
+    dab.putalpha(
+        Image.radial_gradient("L").resize(dab.size).point(lambda x: round((1 - x / 255) ** 2 * color[3]))
+    )
+    for i in range(1, steps + 1):
+        x, y = (round(a + (b - a) * i / steps) for a, b in zip(start, end))
+        im.alpha_composite(dab, (x - width // 2, y - width // 2))
+        if mirror:
+            im.alpha_composite(dab, (im.width - 1 - x - width // 2, y - width // 2))
 
 
 def color_mask(im, sample, tolerance):

@@ -67,8 +67,10 @@ class Inspector(QScrollArea):
         add(self.cross_btn)
         self.generate = button(tr("Generate from portrait", "Создать из основной эмоции"), self.dead)
         add(self.generate)
+        self.draw_btn = button(tr("Draw and edit layers", "Рисование и слои"), w.edit_art, "layers")
+        self.draw_btn.setToolTip("Ctrl+Shift+E")
+        add(self.draw_btn)
         self.pixels = col(
-            button(tr("Pixel editor"), w.pixel_editor, "pixel"),
             button(
                 tr("Copy static to missing frames", "Заполнить пропуски заглушками"), w.use_placeholders
             ),

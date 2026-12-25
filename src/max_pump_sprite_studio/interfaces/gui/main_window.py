@@ -83,6 +83,7 @@ class Window(Files, QMainWindow):
             ("Ctrl+Y", lambda: self.history(True)),
             ("Ctrl+E", self.export_menu),
             ("F5", self.preview),
+            ("Ctrl+Shift+E", self.edit_art),
         ]:
             shortcut = QShortcut(QKeySequence(seq), self)
             shortcut.activated.connect(fn)
@@ -330,7 +331,15 @@ class Window(Files, QMainWindow):
                 self.nodes[k] = item
             parent.setExpanded(True)
         self.tree.currentItemChanged.connect(self.tree_change)
-        side = col(self.name_btn, self.tree, button(tr("Pixel editor"), self.pixel_editor, "pixel"), pad=8)
+        side = col(
+            self.name_btn,
+            self.tree,
+            button(
+                tr("Draw a new pose", "Нарисовать позу"), lambda: self.edit_art("full", blank=True), "plus"
+            ),
+            button(tr("Pixel editor"), self.pixel_editor, "pixel"),
+            pad=8,
+        )
         side.setMinimumWidth(200)
         return side
 

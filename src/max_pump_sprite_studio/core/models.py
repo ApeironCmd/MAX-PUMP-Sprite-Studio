@@ -137,6 +137,7 @@ class LayerInfo:
     opacity: int = 100
     blend: str = "normal"
     locked: bool = False
+    clip: bool = False
 
 
 BLENDS = ("normal", "multiply", "screen", "overlay", "darken", "lighten")
@@ -223,6 +224,7 @@ class Project:
                         or len(layer.name) > 128
                         or type(layer.visible) is not bool
                         or type(layer.locked) is not bool
+                        or type(layer.clip) is not bool
                         or type(layer.opacity) is not int
                         or not 0 <= layer.opacity <= 100
                         or layer.blend not in BLENDS

@@ -388,16 +388,67 @@ class Files:
         return sid
 
     def pixel_editor(self):
+        self.edit_art(self.key if self.key in PIXEL else PIXEL[0])
+
+    def edit_art(self, key=None, blank=False):
+        from PIL import Image
+
+        from max_pump_sprite_studio.core.models import Transform
+        from max_pump_sprite_studio.features.rendering.layers import store_layers
         from max_pump_sprite_studio.interfaces.gui.pixel import PixelEditor
 
-        d = PixelEditor(self, self.p, self.bank, self.key if self.key in PIXEL else PIXEL[0])
-        if d.exec():
-            for i in d.modified:
-                k = PIXEL[i]
-                sid = self.store_image(d.images[i], k + "-edit.png")
-                self.p.assets[k] = Asset(sid, edited=True)
+        key = key or self.key
+        if not self.p or (not blank and key in PARTS and not self.asset()):
+            return
+        if (
+            not blank
+            and self.p.asset(key, self.eid).link
+            and not ask(
+                self,
+                tr(
+                    "Apply edits as an independent copy? This will unlink the image.",
+                    "Применить правки к отдельной копии и отключить связь с исходником?",
+                ),
+            )
+        ):
+            return
+        try:
+            d = PixelEditor(self, self.p, self.bank, key, self.eid, blank)
+        except (OSError, ValueError, Image.DecompressionBombError) as error:
+            return warn(self, error)
+        try:
+            if not d.exec() or not d.modified:
+                return
+            candidate = deepcopy(self.p)
+            eid = self.eid
+            for i in sorted(d.modified):
+                k = d.keys[i]
+                sid = store_layers(candidate, self.bank, d.frames[i], k + "-edit.png")
+                if blank:
+                    e = add_pair(candidate, sid)
+                    e.name = tr("Pose", "Поза") + f" {e.index}"
+                    eid = e.id
+                    if len(candidate.emotions) == 1:
+                        auto_port(candidate, self.bank)
+                a = candidate.asset(k, eid)
+                a.source, a.link = sid, ""
+                a.edited = True
+                a.generated = a.review = a.placeholder = False
+                if k in PIXEL:
+                    a.t = Transform()
+                if k == "full" and eid == candidate.main:
+                    choose_main(candidate, eid)
+            self.p, self.key, self.eid = candidate, d.keys[d.idx], eid
+            self.original.setChecked(False)
+            if blank:
+                self.search.clear()
+            self.tabs.setCurrentIndex(0)
             self.changed()
-        d.deleteLater()
+        except (OSError, ValueError) as error:
+            warn(self, error)
+        finally:
+            d.timer.stop()
+            d.deleteLater()
 
     def check(self, target=None, candidate=None):
         if not self.p:
