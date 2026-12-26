@@ -11,6 +11,7 @@ import tomllib
 from pathlib import Path
 
 from max_pump_sprite_studio import __version__
+from max_pump_sprite_studio.config import APP_NAME
 from max_pump_sprite_studio.infrastructure.updates import platform_asset
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +25,7 @@ def main():
     ):
         raise SystemExit("Package, tag and project versions must match")
     dist = ROOT / "dist"
-    exe = dist / ("MAX-PUMP Sprite Studio" + (".exe" if sys.platform == "win32" else ""))
+    exe = dist / (APP_NAME + (".exe" if sys.platform == "win32" else ""))
     subprocess.run(
         [str(exe), "--self-test"],
         check=True,
