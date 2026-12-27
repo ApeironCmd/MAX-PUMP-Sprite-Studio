@@ -683,6 +683,7 @@ def test_port_consent_and_undo(window, monkeypatch):
     assert len(calls) == 3
     assert w.p.token == "my_hero" and not w.p.addon["title"]
     assert w.p.assets["white"].link == "hud"
+    assert all(w.p.assets[k].placeholder for k in ("run_1", "run_2"))
     w.history(False)
     assert w.p.dump() == before
     w.history(True)

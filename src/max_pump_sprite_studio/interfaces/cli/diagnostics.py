@@ -50,7 +50,7 @@ def verify(app, reference):
             window.install_project(p, bank)
             window.tree.setCurrentItem(window.nodes["portrait"])
             window.inspector.x.setValue(8)
-            window.use_placeholders()
+            assert all(p.assets[k].placeholder for k in ("run_1", "run_2"))
             loop = QEventLoop()
             window.canvas.ready.connect(loop.quit)
             QTimer.singleShot(20000, loop.quit)

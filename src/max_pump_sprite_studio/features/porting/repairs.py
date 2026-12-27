@@ -1,10 +1,9 @@
 """Plan opt-in changes against a validation snapshot, using stable emotion IDs."""
 
-from copy import deepcopy
 from dataclasses import dataclass
 
 from max_pump_sprite_studio.core.models import MAX, PARTS, Transform, group_defaults, token_for
-from max_pump_sprite_studio.features.porting.sprite_mapper import dead_asset
+from max_pump_sprite_studio.features.porting.sprite_mapper import dead_asset, placeholders
 from max_pump_sprite_studio.infrastructure.storage.archive_loader import component
 
 
@@ -70,9 +69,7 @@ def apply_repairs(p, choices):
             case "Create from main pose with a cross":
                 p.assets[k] = dead_asset(p.emotion(p.main).full.source)
             case "Copy pixel.png as a static placeholder":
-                a = deepcopy(p.assets["pixel"])
-                a.enabled = a.placeholder = True
-                p.assets[k] = a
+                placeholders(p, (k,))
             case "Fit entire image and reset crop and position":
                 a = p.asset(k, fix.eid)
                 g = p.groups[k] if k in PARTS else group_defaults()

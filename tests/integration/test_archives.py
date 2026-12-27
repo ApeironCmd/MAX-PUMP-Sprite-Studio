@@ -7,9 +7,30 @@ from PIL import Image
 from max_pump_sprite_studio.core.models import MAX
 from max_pump_sprite_studio.features.exporting.exporter import export
 from max_pump_sprite_studio.features.exporting.validator import structure
-from max_pump_sprite_studio.features.porting.importer import import_character, scan
+from max_pump_sprite_studio.features.porting.importer import import_character, ingest, scan
 from max_pump_sprite_studio.features.porting.sprite_mapper import auto_port
 from max_pump_sprite_studio.infrastructure.storage.archive_loader import extract
+
+
+def test_auto_port_missing_run_frame(tmp_path, png):
+    source = tmp_path / "source"
+    png(source / "pixel_sprite.png")
+    png(source / "run_2.png", color="blue")
+    bank = tmp_path / "bank"
+    p = import_character(scan(source, tmp_path)[0], bank)
+    first, second = p.assets["run_1"], p.assets["run_2"]
+    assert first.placeholder and first.source == p.assets["pixel"].source
+    assert first.t is not p.assets["pixel"].t
+    assert not second.placeholder and p.sources[second.source] == "run_2.png"
+    before = p.dump()
+    assert auto_port(p, bank).dump() == before
+    assert auto_port(p, bank, overwrite=True).dump() == before
+
+    # A real frame added later takes precedence over a static placeholder.
+    sid = ingest(p, bank, png(source / "run_1.png", color="red"))
+    auto_port(p, bank)
+    assert p.assets["run_1"].source == sid and not p.assets["run_1"].placeholder
+    assert p.assets["run_2"] == second
 
 
 def test_detection(tmp_path, png):

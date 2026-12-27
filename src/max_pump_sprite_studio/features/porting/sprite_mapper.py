@@ -1,3 +1,5 @@
+from copy import deepcopy
+
 from PIL import Image
 
 from max_pump_sprite_studio.core.models import MAX, SH, Asset, Emotion, Project, Transform
@@ -78,19 +80,26 @@ def auto_port(p, bank, overwrite=False, progress=idle):
     if p.main:
         choose_main(p, p.main, overwrite)
     for k, file in SH["mapping"].items():
-        if writable(p.assets[k]) and file in lookup:
+        asset = p.assets[k]
+        replace_placeholder = asset.enabled and asset.placeholder and not asset.edited
+        if file in lookup and (writable(asset) or replace_placeholder):
             p.assets[k] = mapped(k, lookup[file])
+    placeholders(p, automatic=True)
     for k, target in MAX["links"].items():
         if writable(p.assets[k]) and p.assets[target].source:
             p.assets[k] = link_asset(k)
     return p
 
 
-def placeholders(p):
-    for k in ("run_1", "run_2"):
-        if not p.assets[k].source and p.assets["pixel"].source:
-            from copy import deepcopy
-
-            a = deepcopy(p.assets["pixel"])
-            a.placeholder = True
-            p.assets[k] = a
+def placeholders(p, keys=("run_1", "run_2"), *, automatic=False):
+    pixel = p.assets["pixel"]
+    if not pixel.source or (automatic and not pixel.enabled):
+        return
+    for k in keys:
+        frame = p.assets[k]
+        if frame.source or frame.link or (automatic and (not frame.enabled or frame.edited)):
+            continue
+        placeholder = deepcopy(pixel)
+        placeholder.enabled = placeholder.placeholder = True
+        placeholder.edited = False
+        p.assets[k] = placeholder

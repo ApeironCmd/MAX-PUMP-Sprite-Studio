@@ -4,7 +4,21 @@ from max_pump_sprite_studio.core.models import Asset, Project
 from max_pump_sprite_studio.features.exporting.validator import Issue, validate
 from max_pump_sprite_studio.features.porting.importer import ingest
 from max_pump_sprite_studio.features.porting.repairs import apply_repairs, proposals
-from max_pump_sprite_studio.features.porting.sprite_mapper import add_pair
+from max_pump_sprite_studio.features.porting.sprite_mapper import add_pair, auto_port
+
+
+def test_auto_port_respects_pixel_and_frame_settings(tmp_path):
+    p = Project()
+    auto_port(p, tmp_path)
+    assert not p.assets["run_1"].source and not p.assets["run_2"].source
+    p.assets["pixel"] = Asset("static", enabled=False)
+    auto_port(p, tmp_path)
+    assert not p.assets["run_1"].source and not p.assets["run_2"].source
+    p.assets["pixel"].enabled = True
+    p.assets["run_1"].enabled = False
+    p.assets["run_2"] = Asset("custom", edited=True)
+    before = p.dump()
+    assert auto_port(p, tmp_path).dump() == before
 
 
 def test_repair_by_id_and_preserve_unselected(tmp_path, png):
