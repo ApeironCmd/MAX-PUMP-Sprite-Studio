@@ -4,7 +4,7 @@
 
 [Обновление и возврат](#обновление-и-возврат) · [Локальные данные и удаление](#локальные-данные-и-удаление)
 
-Выберите [свою систему и процессор](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio#скачать-sprite-studio-202). Файлы программы, пакеты Python и суммы SHA-256 также доступны на [странице релиза](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/tag/v2.0.2). Установка системного Python для переносимых сборок не требуется.
+Выберите [свою систему и процессор](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio#скачать-sprite-studio-203). Файлы программы, пакеты Python и суммы SHA-256 также доступны на [странице релиза](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/tag/v2.0.3). Установка системного Python для переносимых сборок не требуется.
 
 | Система | Файлы после сборки | Запуск |
 | --- | --- | --- |

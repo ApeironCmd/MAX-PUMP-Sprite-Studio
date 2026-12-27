@@ -581,12 +581,13 @@ class Files:
             "ZIP",
             tr("Garry’s Mod addons folder", "Папка addons Garry’s Mod"),
             "GMA · gmad",
+            tr("Trial Tool · Server profile (JSON)", "Trial Tool · Профиль сервера (JSON)"),
         ]
         choice, ok = QInputDialog.getItem(self, tr("Export"), tr("Format", "Формат"), options, 0, False)
         if not ok:
             return
         n = options.index(choice)
-        kind = ("folder", "zip", "folder", "gma")[n]
+        kind = ("folder", "zip", "folder", "gma", "trial")[n]
         gmad = None
         start = self.settings.get("out", "")
         if n == 2:
@@ -613,9 +614,10 @@ class Files:
         except ValueError as e:
             return warn(self, e)
         overwrite = target.exists()
-        if overwrite and not ask(
-            self, tr("Replace the existing pack?", "Заменить существующий пак?") + "\n" + str(target)
-        ):
+        question = tr("Replace the existing pack?", "Заменить существующий пак?")
+        if kind == "trial":
+            question = tr("Update only this profile?", "Обновить только этот профиль?") + " " + self.p.token
+        if overwrite and not ask(self, question + "\n" + str(target)):
             return
         if not self.check(target):
             return

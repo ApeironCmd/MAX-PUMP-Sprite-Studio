@@ -11,9 +11,24 @@ from max_pump_sprite_studio.infrastructure.storage.archive_loader import compone
 
 
 def destination(p: Project, parent: Path, kind="folder"):
+    if kind == "trial":
+        return parent / "trial_profiles.json"
     if kind not in ("folder", "zip", "gma"):
         raise ValueError(kind)
     return parent / (component(p.token) + "_MAX_PUMP" + ("" if kind == "folder" else "." + kind))
+
+
+def trial_json(token, boxes, previous):
+    visible = [box for box in boxes if box]
+    if not visible:
+        raise ValueError("No visible poses / Нет видимых ростовых поз")
+    profiles = json.loads(previous.decode("utf-8-sig")) if previous is not None else {}
+    if not isinstance(profiles, dict):
+        raise ValueError("Invalid trial_profiles.json / Ожидался объект JSON")
+    bounds = [fn(column) for fn, column in zip((min, min, max, max), zip(*visible))]
+    sizes = MAX["sizes"]["full"] * 2
+    profiles[token] = [len(boxes), *(round(v / size, 6) for v, size in zip(bounds, sizes))]
+    return json.dumps(profiles, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
 
 
 def export(p, bank, parent, kind="folder", overwrite=False, progress=idle, gmad=None):
@@ -34,12 +49,20 @@ def export(p, bank, parent, kind="folder", overwrite=False, progress=idle, gmad=
         work = Path(work)
         root = work / (p.token + "_MAX_PUMP")
         dest = root / MAX["root"] / component(p.token)
-        issues = validate(p, bank, progress, dest)
+        boxes = [] if kind == "trial" else None
+        previous = target.read_bytes() if kind == "trial" and target.exists() else None
+        issues = validate(p, bank, progress, None if kind == "trial" else dest, trial_boxes=boxes)
         errors = [i for i in issues if i.level == "Error"]
         if errors:
             raise ValueError("\n".join(f"{e.item}  {e.message}" for e in errors))
-        (root / "addon.json").write_text(json.dumps(p.addon, ensure_ascii=False, indent=2), encoding="utf8")
         artifact = root
+        if kind == "trial":
+            artifact = work / target.name
+            artifact.write_text(trial_json(p.token, boxes, previous), encoding="utf8")
+        else:
+            (root / "addon.json").write_text(
+                json.dumps(p.addon, ensure_ascii=False, indent=2), encoding="utf8"
+            )
         if kind == "zip":
             artifact = work / "pack.zip"
             with zipfile.ZipFile(artifact, "w") as z:
@@ -67,6 +90,8 @@ def export(p, bank, parent, kind="folder", overwrite=False, progress=idle, gmad=
                 raise RuntimeError((proc.stdout + proc.stderr).decode(errors="replace")[-1500:] or "gmad")
         progress(1, 1, target.name)
         check()
+        if kind == "trial" and (target.read_bytes() if target.exists() else None) != previous:
+            raise FileExistsError(target)
         if target.exists() and target.is_dir():
             backups = parent / ".mps-backups"
             if linked(backups):

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image
+from PIL.PngImagePlugin import PngInfo
 
 from max_pump_sprite_studio.core.models import MAX, PARTS, Project
 from max_pump_sprite_studio.features.rendering.render_engine import render
@@ -54,6 +55,19 @@ def structure(p: Project, target: Path | None = None):
     return issues
 
 
+def trial_bounds(image):
+    mask = image.getchannel("A").point([0] * 16 + [255] * 240)
+    return mask.getbbox()
+
+
+def trial_metadata(image):
+    """Keep the first chunk after IHDR readable without decoding the sprite on the server."""
+    bounds = trial_bounds(image) or (0, 0, 0, 0)
+    info = PngInfo()
+    info.add_text("MAX-PUMP-Trial", "1 " + " ".join(map(str, bounds)))
+    return info
+
+
 def verify_png(path, size):
     with Image.open(path) as im:
         im.load()
@@ -61,7 +75,7 @@ def verify_png(path, size):
             raise ValueError("Invalid PNG / Некорректный PNG")
 
 
-def validate(p, bank, progress=idle, out=None, target=None):
+def validate(p, bank, progress=idle, out=None, target=None, *, trial_boxes=None):
     issues = structure(p, target)
     outputs = list(p.outputs())
     if not outputs:
@@ -84,10 +98,13 @@ def validate(p, bank, progress=idle, out=None, target=None):
                 issues.append(Issue("Warning", "Clipped pixels", name))
             if a.review and not a.edited:
                 issues.append(Issue("Info", "Needs review", name))
+            if trial_boxes is not None and k == "full":
+                trial_boxes.append(trial_bounds(result.image))
             if out:
                 path = out / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                result.image.save(path, compress_level=3)
+                metadata = trial_metadata(result.image) if k == "full" else None
+                result.image.save(path, compress_level=3, pnginfo=metadata)
                 verify_png(path, MAX["sizes"][k])
         except (
             OSError,

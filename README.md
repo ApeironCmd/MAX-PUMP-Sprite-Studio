@@ -14,28 +14,28 @@
   Импортируйте персонажа из Shinri Trial или MAX-PUMP, настройте позы и соберите аддон.
 </p>
 
-## Скачать Sprite Studio 2.0.2
+## Скачать Sprite Studio 2.0.3
 
 | Система | x64 | ARM64 |
 | --- | --- | --- |
-| Windows | [EXE для Intel и AMD](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.2/MAX-PUMP-Sprite-Studio-Windows-x64.exe) | [EXE для Windows on Arm](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.2/MAX-PUMP-Sprite-Studio-Windows-arm64.exe) |
-| Linux | [Архив x64](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.2/MAX-PUMP-Sprite-Studio-Linux-x64.tar.gz) | [Архив ARM64](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.2/MAX-PUMP-Sprite-Studio-Linux-arm64.tar.gz) |
-| macOS | [Архив для Intel](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.2/MAX-PUMP-Sprite-Studio-macOS-x64.tar.gz) | [Архив для Apple Silicon](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.2/MAX-PUMP-Sprite-Studio-macOS-arm64.tar.gz) |
+| Windows | [EXE для Intel и AMD](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.3/MAX-PUMP-Sprite-Studio-Windows-x64.exe) | [EXE для Windows on Arm](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.3/MAX-PUMP-Sprite-Studio-Windows-arm64.exe) |
+| Linux | [Архив x64](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.3/MAX-PUMP-Sprite-Studio-Linux-x64.tar.gz) | [Архив ARM64](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.3/MAX-PUMP-Sprite-Studio-Linux-arm64.tar.gz) |
+| macOS | [Архив для Intel](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.3/MAX-PUMP-Sprite-Studio-macOS-x64.tar.gz) | [Архив для Apple Silicon](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.3/MAX-PUMP-Sprite-Studio-macOS-arm64.tar.gz) |
 
 В Windows запустите EXE. В Linux и macOS распакуйте архив и запустите файл без расширения из терминала. Python уже включён в сборки. На macOS запуск может блокироваться из-за отсутствия подписи издателя и нотарификации.
 
-[Установка и обновление](docs/installation.md) · [SHA-256](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.2/SHA256SUMS.txt) · [Что изменилось](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/issues/new/choose)
+[Установка и обновление](docs/installation.md) · [SHA-256](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/releases/download/v2.0.3/SHA256SUMS.txt) · [Что изменилось](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/ApeironCmd/MAX-PUMP-Sprite-Studio/issues/new/choose)
 
 > [!IMPORTANT]
 > **Переход с 1.x.** Скачайте новую сборку один раз. Перед добавлением слоёв сохраните проект под другим именем. Проекты 1.x открываются в 2.0, но прежний редактор не сможет открыть файл со слоями. Для следующих версий используйте **Проект → Проверить обновления**. Программа проверит SHA-256 и оставит резервную копию рядом с исполняемым файлом.
 
-## Что нового в 2.0.2
+## Что нового в 2.0.3
 
-**Обновление с 2.0.0 или 2.0.1.** На главной нажмите **Обновления** или в редакторе выберите **Проект → Проверить обновления**. Сохраните текущий проект перед перезапуском.
+**Обновление с 2.0.x.** На главной нажмите **Обновления** или в редакторе выберите **Проект → Проверить обновления**. Сохраните текущий проект перед перезапуском.
 
-- **Галерея эмоций.** Поиск принимает имя, номер или имя файла. После фильтрации команды учитывают выделение, а скрытую позу нельзя случайно переименовать.
-- **Преобразования.** Числа выровнены вправо. Команды выравнивания отделены от сброса и копирования. Вставка доступна после копирования параметров.
-- **Узкие окна.** Подписи под холстом переносятся, а кнопки «Оригинал» и «Добавить» сохраняют значки и подсказки при нехватке места.
+- **[Автокамера Trial Tool](docs/usage.md#автокамера-trial-tool).** При экспорте Studio сохраняет видимые границы каждой ростовой позы в PNG. Обновлённый Trial Tool учитывает эти данные в планах «В полный рост» и «Суд · по пояс». Чтобы добавить их в старый пак, повторите экспорт из проекта.
+- **Профиль для сервера.** Если на сервере нет PNG, выберите **Экспорт → Trial Tool · Профиль сервера (JSON)**. Studio обновит запись текущего персонажа в `trial_profiles.json` и сохранит остальные.
+- **Авто-Порт.** Пропущенные кадры бега заполняются статическими копиями включённого `pixel.png`. В отчёте они отмечены как заглушки.
 
 ## Главная и настройки студии
 

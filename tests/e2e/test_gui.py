@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from PIL import Image
 from PySide6.QtCore import QEventLoop, QRectF, Qt, QTimer
@@ -53,6 +55,19 @@ def window(tmp_path):
     w.dirty = False
     w.close()
     pause()
+
+
+def test_trial_server_export(window, tmp_path, monkeypatch):
+    def select(parent, title, prompt, options, *args):
+        return next(item for item in options if "Trial Tool" in item), True
+
+    monkeypatch.setattr(QInputDialog, "getItem", select)
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *args: str(tmp_path))
+    monkeypatch.setattr(Report, "exec", lambda self: 1)
+    monkeypatch.setattr(QMessageBox, "information", lambda *args: None)
+    window.export_menu()
+    result = json.loads((tmp_path / "trial_profiles.json").read_text(encoding="utf8"))
+    assert result[window.p.token] == [3, 0.106154, 0, 0.893846, 1]
 
 
 def test_bundled_typography(window):
