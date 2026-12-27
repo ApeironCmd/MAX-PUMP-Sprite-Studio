@@ -19,7 +19,7 @@ from max_pump_sprite_studio.features.porting.sprite_mapper import (
     placeholders,
 )
 from max_pump_sprite_studio.infrastructure.storage.project_manager import open_project, save
-from max_pump_sprite_studio.interfaces.gui.common import ask, background, task, tr, warn
+from max_pump_sprite_studio.interfaces.gui.common import ask, auto_port_title, background, task, tr, warn
 from max_pump_sprite_studio.interfaces.gui.dialogs import Choose, Metadata, Report
 
 IMAGE_FILTER = "Images (" + " ".join("*" + ext for ext in IMAGE_SUFFIXES) + ")"
@@ -421,7 +421,7 @@ class Files:
         if self.p.kind not in ("MAX-PUMP", "Demo"):
             choice = QMessageBox.question(
                 self,
-                tr("Auto Port", "Авто-Порт"),
+                auto_port_title(),
                 tr(
                     "Replace manual assignments and framing? No keeps edits and fills gaps.",
                     "Заменить ручные назначения и кадрирование? «Нет» сохранит правки и заполнит пропуски.",
@@ -433,7 +433,7 @@ class Files:
                 return
             overwrite = choice == QMessageBox.Yes
         clone = deepcopy(self.p)
-        if task(self, tr("Auto Port", "Авто-Порт"), lambda cb: auto_port(clone, self.bank, overwrite, cb)):
+        if task(self, auto_port_title(), lambda cb: auto_port(clone, self.bank, overwrite, cb)):
             self.check(candidate=clone)
 
     def use_placeholders(self):
@@ -533,7 +533,8 @@ class Files:
         while result is not None:
             if not pending:
                 self.report_counts(result)
-            d = Report(self, result, project, target is not None, ", ".join(pending))
+            summary = ", ".join(pending) if candidate is not None else None
+            d = Report(self, result, project, target is not None, pending=summary)
             accepted = d.exec()
             selected = d.selected_repairs()
             d.deleteLater()

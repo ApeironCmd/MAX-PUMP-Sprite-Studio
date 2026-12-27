@@ -394,6 +394,8 @@ class Window(Files, QMainWindow):
         for control in (self.undo_btn, self.redo_btn):
             control.setObjectName("ghost")
         save = button(tr("Save"), self.save_file, "save", "ghost")
+        port = button(tr("Auto Port", "Авто-Порт"), self.port, "port", "ghost")
+        port.setToolTip(common.auto_port_title())
         preview = button(tr("Preview"), self.preview, "play", "ghost")
         export = button(tr("Export"), self.export_menu, "export", "primary")
         for control, key in (
@@ -413,7 +415,7 @@ class Window(Files, QMainWindow):
             self.redo_btn,
             None,
             save,
-            button(tr("Auto Port", "Авто-Порт"), self.port, "port", "ghost"),
+            port,
             preview,
             button(tr("Validate"), self.check, "check", "ghost"),
             export,

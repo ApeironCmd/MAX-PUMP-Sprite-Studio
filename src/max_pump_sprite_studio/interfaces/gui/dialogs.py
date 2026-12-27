@@ -19,6 +19,7 @@ from max_pump_sprite_studio.core.models import MAX, PARTS, PIXEL, token_for
 from max_pump_sprite_studio.features.porting.repairs import proposals
 from max_pump_sprite_studio.interfaces.gui.canvas import Canvas
 from max_pump_sprite_studio.interfaces.gui.common import (
+    auto_port_title,
     button,
     col,
     combo,
@@ -138,9 +139,9 @@ class Metadata(QDialog):
 
 
 class Report(QDialog):
-    def __init__(self, parent, issues, p, export=False, pending=""):
+    def __init__(self, parent, issues, p, export=False, pending=None):
         super().__init__(parent)
-        self.setWindowTitle(tr("Auto Port", "Авто-Порт") if pending else tr("Validate"))
+        self.setWindowTitle(auto_port_title() if pending is not None else tr("Validate"))
         self.resize(760, 550)
         layout = QVBoxLayout(self)
         self.repairs = []

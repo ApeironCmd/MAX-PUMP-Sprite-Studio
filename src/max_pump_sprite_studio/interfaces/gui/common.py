@@ -119,6 +119,10 @@ def tr(en, ru=None):
     return (ru or WORDS.get(en, en)) if LANG == "ru" else en
 
 
+def auto_port_title():
+    return tr("Auto Port to the MAX-PUMP sprite format", "Авто-Порт в формат спрайтов MAX-PUMP")
+
+
 ICONS = {
     "settings": "M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M18 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
     "emoji": "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M8 9v1 M16 9v1 M7.5 14q4.5 6 9 0",

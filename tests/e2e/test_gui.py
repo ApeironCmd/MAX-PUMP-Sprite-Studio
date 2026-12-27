@@ -627,6 +627,32 @@ def test_akane_navigation_and_save_guard(tmp_path, monkeypatch):
         pause()
 
 
+@pytest.mark.parametrize(
+    "caption,target", [("Авто-Порт", "формат спрайтов MAX-PUMP"), ("Auto Port", "MAX-PUMP sprite format")]
+)
+def test_auto_port_format_label(window, monkeypatch, caption, target):
+    titles = []
+
+    def confirm(parent, title, *args):
+        titles.append(title)
+        return QMessageBox.No
+
+    def review(dialog):
+        titles.append(dialog.windowTitle())
+        return QDialog.Rejected
+
+    monkeypatch.setattr(QMessageBox, "question", confirm)
+    monkeypatch.setattr(Report, "exec", review)
+    if caption == "Auto Port":
+        window.switch()
+    btn = next(b for b in window.toolbar.findChildren(QPushButton) if b.text() == caption)
+    assert target in btn.toolTip()
+    btn.click()
+    assert titles == [btn.toolTip(), btn.toolTip()]
+    window.check()
+    assert "MAX-PUMP" not in titles[-1]
+
+
 def test_port_consent_and_undo(window, monkeypatch):
     w = window
     w.p.token = "My Hero"
