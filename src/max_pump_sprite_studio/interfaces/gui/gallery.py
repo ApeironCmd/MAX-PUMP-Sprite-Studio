@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QAbstractItemView, QListView
 
 from max_pump_sprite_studio.core.models import Emotion, Project
 from max_pump_sprite_studio.features.rendering.render_engine import render
+from max_pump_sprite_studio.infrastructure.storage.vtf import open_vtf
 from max_pump_sprite_studio.interfaces.gui.common import background, qimage
 
 
@@ -48,7 +49,8 @@ class PairPreview:
 def thumbnail(path):
     if isinstance(path, PairPreview):
         return path.image()
-    with Image.open(path) as im:
+    path = Path(path)
+    with open_vtf(path) if path.suffix.lower() == ".vtf" else Image.open(path) as im:
         im.thumbnail((88, 84))
         return qimage(im)
 

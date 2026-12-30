@@ -10,7 +10,13 @@ from max_pump_sprite_studio.config import DEMO_PROJECT, DEMO_PROJECTS
 from max_pump_sprite_studio.core.models import PARTS, PIXEL, Asset, Project, uid
 from max_pump_sprite_studio.features.exporting.exporter import destination, export
 from max_pump_sprite_studio.features.exporting.validator import validate
-from max_pump_sprite_studio.features.porting.importer import IMAGE_SUFFIXES, import_character, ingest, scan
+from max_pump_sprite_studio.features.porting.importer import (
+    IMAGE_SUFFIXES,
+    import_character,
+    ingest,
+    scan,
+    selected_shinri,
+)
 from max_pump_sprite_studio.features.porting.repairs import apply_repairs
 from max_pump_sprite_studio.features.porting.sprite_mapper import (
     add_pair,
@@ -308,7 +314,13 @@ class Files:
         if found is None:
             return
         if not found:
-            return warn(self, tr("No PNG files found", "В паке нет PNG"))
+            return warn(
+                self,
+                tr(
+                    "No PNG or Shinri Trial VTF sprites found",
+                    "Не найдены PNG или VTF-спрайты Shinri Trial",
+                ),
+            )
         found.sort(key=lambda c: c.kind != kind)
         if len(found) > 1:
             d = Choose(self, found)
@@ -317,6 +329,9 @@ class Files:
             c = found[d.list.currentIndex().row()]
         else:
             c = found[0]
+        self.import_candidate(c)
+
+    def import_candidate(self, c):
         bank = self.tmp / uid()
         result = task(self, tr("Import"), lambda cb: import_character(c, bank, cb))
         if result and self.install_project(result, bank) and result.kind != "MAX-PUMP":
@@ -327,6 +342,8 @@ class Files:
             files = QFileDialog.getOpenFileNames(self, tr("Import"), "", IMAGE_FILTER)[0]
         if not files:
             return
+        if candidate := selected_shinri(files):
+            return self.import_candidate(candidate)
         from max_pump_sprite_studio.core.models import token_for
         from max_pump_sprite_studio.features.porting.importer import natural
 

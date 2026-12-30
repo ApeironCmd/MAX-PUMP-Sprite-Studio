@@ -55,7 +55,9 @@ class Choose(QDialog):
                     + c.kind
                     + "   ·   "
                     + str(len(c.files))
-                    + " PNG\n"
+                    + " "
+                    + " / ".join(c.formats)
+                    + "\n"
                     + str(c.root)[-90:],
                     c.cover,
                     str(c.root),

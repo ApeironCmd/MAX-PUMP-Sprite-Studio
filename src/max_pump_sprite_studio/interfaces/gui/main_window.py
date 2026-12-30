@@ -289,8 +289,8 @@ class Window(Files, QMainWindow):
             row(
                 label(
                     tr(
-                        "Drop a folder, ZIP, RAR, PNG or .mpsproject here",
-                        "Перетащите сюда папку, ZIP, RAR, PNG или .mpsproject",
+                        "Drop a folder, ZIP, RAR, PNG, VTF or .mpsproject here",
+                        "Перетащите сюда папку, ZIP, RAR, PNG, VTF или .mpsproject",
                     ),
                     "sub",
                 ),

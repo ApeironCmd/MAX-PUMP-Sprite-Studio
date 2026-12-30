@@ -9,7 +9,8 @@ from PIL import Image, ImageOps
 
 from max_pump_sprite_studio.core.models import MAX, SH, Asset, Emotion, Project, token_for, uid
 from max_pump_sprite_studio.features.porting.sprite_mapper import auto_port
-from max_pump_sprite_studio.infrastructure.storage.archive_loader import extract, idle, linked
+from max_pump_sprite_studio.infrastructure.storage.archive_loader import extract, idle, linked, pack_image
+from max_pump_sprite_studio.infrastructure.storage.vtf import open_vtf
 
 
 def natural(s):
@@ -24,6 +25,10 @@ class Candidate:
     addon: dict
 
     @property
+    def formats(self):
+        return sorted({f.suffix[1:].upper() for f in self.files})
+
+    @property
     def cover(self):
         return next(
             (
@@ -36,11 +41,30 @@ class Candidate:
         )
 
 
+def prefer_png(images):
+    """A converted PNG next to its old VTF is the same sprite."""
+    png_stems = {f.stem.lower() for f in images if f.suffix.lower() == ".png"}
+    return [f for f in images if f.suffix.lower() == ".png" or f.stem.lower() not in png_stems]
+
+
+def selected_shinri(files):
+    """Recognise a selection from one legacy pack without reading unselected siblings."""
+    paths = [Path(f) for f in files]
+    if (
+        len({f.parent for f in paths}) == 1
+        and any(f.suffix.lower() == ".vtf" for f in paths)
+        and all(pack_image(f.name) for f in paths)
+        and any(re.match(SH["pattern"], f.name, re.IGNORECASE) for f in paths)
+    ):
+        return Candidate(paths[0].parent, "Shinri Trial", sorted(prefer_png(paths), key=natural), {})
+    return None
+
+
 def scan(path: Path, temp: Path, progress=idle) -> list[Candidate]:
     if linked(path):
         raise ValueError("Unsafe link")
-    if path.is_file() and path.suffix.lower() == ".png":
-        return [Candidate(path.parent, "PNG", [path], {})]
+    if path.is_file() and path.suffix.lower() in (".png", ".vtf"):
+        return [Candidate(path.parent, path.suffix[1:].upper(), [path], {})]
     if path.is_file():
         path = extract(path, temp / uid(), progress)
     folders = {}
@@ -49,7 +73,7 @@ def scan(path: Path, temp: Path, progress=idle) -> list[Candidate]:
         folder = Path(root)
         progress(0, 0, folder.name)
         dirs[:] = [d for d in dirs if not linked(folder / d)]
-        png = []
+        images = []
         for name in files:
             f = folder / name
             if linked(f):
@@ -61,25 +85,27 @@ def scan(path: Path, temp: Path, progress=idle) -> list[Candidate]:
                         meta[folder] = data
                 except (ValueError, OSError):
                     pass
-            elif f.suffix.lower() == ".png":
-                png.append(f)
-        if png:
-            folders[folder] = sorted(png, key=natural)
+            elif pack_image(name):
+                images.append(f)
+        if images:
+            folders[folder] = prefer_png(images)
     roots = {}
-    for folder, png in folders.items():
+    for folder, images in folders.items():
         s = "/" + folder.as_posix().lower() + "/"
         if folder.name.lower() == MAX["emoji"] and any(
-            re.match(MAX["pattern"], f.name, re.IGNORECASE) for f in png
+            re.match(MAX["pattern"], f.name, re.IGNORECASE) for f in images
         ):
             roots[folder.parent] = "MAX-PUMP"
         elif any(
             re.match(SH["pattern"], f.name, re.IGNORECASE)
-            or f.name.lower() in ("ct_objection.png", "pixel_sprite.png", "vote_sprite.png")
-            for f in png
+            or re.match(SH["portrait_pattern"], f.name, re.IGNORECASE)
+            or f.suffix.lower() == ".vtf"
+            or f.stem.lower() in ("ct_objection", "ct_argue", "pixel_sprite", "vote_sprite")
+            for f in images
         ) or re.search("/" + SH["root"] + "/[^/]+/[^/]+/$", s):
             roots[folder] = "Shinri Trial"
         elif re.search("/" + MAX["root"] + "/[^/]+/$", s) or any(
-            f.stem.lower() in ("hud", "white", "argue", "greeting_new") for f in png
+            f.stem.lower() in ("hud", "white", "argue", "greeting_new") for f in images
         ):
             roots[folder] = "MAX-PUMP"
     groups = {}
@@ -93,10 +119,12 @@ def scan(path: Path, temp: Path, progress=idle) -> list[Candidate]:
     return result
 
 
-IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".gif", ".psd")
+IMAGE_SUFFIXES = (".png", ".vtf", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".gif", ".psd")
 
 
 def open_bitmap(path):
+    if Path(path).suffix.lower() == ".vtf":
+        return open_vtf(Path(path))
     with Image.open(path, formats=("PNG", "JPEG", "WEBP", "BMP", "TIFF", "GIF", "PSD")) as im:
         return ImageOps.exif_transpose(im).convert("RGBA")
 
@@ -108,7 +136,7 @@ def ingest(p: Project, bank: Path, path: Path, label=None):
     if path.suffix.lower() == ".png":
         shutil.copyfile(path, bank / sid)
     else:
-        open_bitmap(path).save(bank / sid, format="PNG")
+        open_bitmap(path).save(bank / sid, format="PNG", compress_level=3)
     p.sources[sid] = label or path.name
     return sid
 
@@ -116,8 +144,11 @@ def ingest(p: Project, bank: Path, path: Path, label=None):
 def import_character(c: Candidate, bank: Path, progress=idle) -> Project:
     bank.mkdir(parents=True, exist_ok=True)
     native = c.kind == "MAX-PUMP"
-    name = c.root.name if c.kind != "PNG" else c.files[0].stem
+    loose = c.kind in ("PNG", "VTF")
+    name = c.files[0].stem if loose else c.root.name
     p = Project(name=name, token=name if native else token_for(name), kind=c.kind)
+    if c.kind == "Shinri Trial" and "VTF" in c.formats and isinstance(c.addon.get("title"), str):
+        p.addon["title"] = c.addon["title"]
     if native:
         for k, v in c.addon.items():
             if (
@@ -143,7 +174,7 @@ def import_character(c: Candidate, bank: Path, progress=idle) -> Project:
                 setattr(e, part, Asset(sid))
             elif f.parent == c.root and key in p.assets:
                 p.assets[key] = Asset(sid)
-        elif (match := re.match(SH["pattern"], f.name, re.IGNORECASE)) or c.kind == "PNG":
+        elif (match := re.match(SH["pattern"], f.name, re.IGNORECASE)) or loose:
             idx = int(match[1]) if match else i + 1
             p.emotions.append(Emotion(idx, f.stem, Asset(sid)))
     if native:

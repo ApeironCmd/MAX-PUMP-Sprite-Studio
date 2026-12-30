@@ -43,14 +43,23 @@ def verify(app, reference):
             assert len(list(demo_out.rglob("*.png"))) == 28
             candidates = scan(Path(reference), root)
             dialog = Choose(window, candidates)
-            assert dialog.list.model().rowCount() == 3
             case = next(c for c in candidates if c.kind == "Shinri Trial")
+            legacy = "VTF" in case.formats
+            assert dialog.list.model().rowCount() == (len(candidates) if legacy else 3)
             bank = root / "bank"
             p = import_character(case, bank)
+            if legacy:
+                assert p.emotions and len(p.sources) == len(case.files)
+                labels = {name.lower() for name in p.sources.values()}
+                for emotion in p.emotions:
+                    icon = f"ct_spriteico_{emotion.index}.vtf"
+                    if icon in labels:
+                        assert p.sources[emotion.portrait.source].lower() == icon
             window.install_project(p, bank)
             window.tree.setCurrentItem(window.nodes["portrait"])
             window.inspector.x.setValue(8)
-            assert all(p.assets[k].placeholder for k in ("run_1", "run_2"))
+            if not legacy:
+                assert all(p.assets[k].placeholder for k in ("run_1", "run_2"))
             loop = QEventLoop()
             window.canvas.ready.connect(loop.quit)
             QTimer.singleShot(20000, loop.quit)
@@ -61,7 +70,8 @@ def verify(app, reference):
             q = open_project(root / "test.mpsproject", root / "copy")
             assert q.dump() == p.dump()
             folder = export(q, root / "copy", root)
-            assert len(list(folder.rglob("*.png"))) == 48
+            expected = len(list(p.outputs())) if legacy else 48
+            assert len(list(folder.rglob("*.png"))) == expected
             return 0
         except Exception:  # noqa: BLE001 - verification must return a nonzero exit code
             traceback.print_exc()

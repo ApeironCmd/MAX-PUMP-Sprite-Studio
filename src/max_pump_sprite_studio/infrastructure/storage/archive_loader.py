@@ -7,6 +7,24 @@ from pathlib import Path
 
 import rarfile
 
+from max_pump_sprite_studio.core.models import SH
+
+_TEXTURES = {
+    *SH["extra_textures"],
+    *SH["legacy_mapping"].values(),
+    *(name.replace(".png", ".vtf") for name in SH["mapping"].values()),
+}
+
+
+def pack_image(name):
+    name = name.lower()
+    return (
+        name.endswith(".png")
+        or name in _TEXTURES
+        or re.match(SH["pattern"], name) is not None
+        or re.match(SH["portrait_pattern"], name) is not None
+    )
+
 
 def idle(done=0, total=0, item=""):
     pass
@@ -71,7 +89,7 @@ def extract(src: Path, dest: Path, progress=idle):
                 raise ValueError("Unsafe link / Ссылка в архиве")
             if entry.is_dir():
                 continue
-            if not (parts[-1].lower().endswith(".png") or parts[-1].lower() == "addon.json"):
+            if not (pack_image(parts[-1]) or parts[-1].lower() == "addon.json"):
                 continue
             path = dest.joinpath(*parts)
             if str(path).casefold() in seen:

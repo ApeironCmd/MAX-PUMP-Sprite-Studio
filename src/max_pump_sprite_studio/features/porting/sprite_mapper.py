@@ -1,4 +1,6 @@
+import re
 from copy import deepcopy
+from pathlib import Path
 
 from PIL import Image
 
@@ -45,6 +47,32 @@ def link_asset(key):
     return Asset(link=MAX["links"][key], effect="cross" if key == "select" else "white", generated=True)
 
 
+def shinri_sources(p):
+    lookup = {label.lower(): sid for sid, label in p.sources.items()}
+    if p.kind != "Shinri Trial":
+        return {}, {k: lookup.get(file) for k, file in SH["mapping"].items()}
+
+    portraits = {
+        int(match[1]): sid
+        for label, sid in lookup.items()
+        if (match := re.match(SH["portrait_pattern"], label))
+    }
+
+    def source(file):
+        stem = Path(file).stem
+        return lookup.get(stem + ".png") or lookup.get(stem + ".vtf")
+
+    assignments = {k: source(file) for k, file in SH["mapping"].items()}
+    legacy = bool(portraits) or any(
+        name.endswith(".vtf") or name in ("ct_argue.png", "sprite_white.png") for name in lookup
+    )
+    if legacy:
+        for k, file in SH["legacy_mapping"].items():
+            if not assignments.get(k):
+                assignments[k] = source(file)
+    return portraits, assignments
+
+
 def auto_port(p, bank, overwrite=False, progress=idle):
     # Native packs and demos have independent, finished portraits.
     native = p.kind in ("MAX-PUMP", "Demo")
@@ -53,13 +81,17 @@ def auto_port(p, bank, overwrite=False, progress=idle):
     def writable(a):
         return overwrite or (a.enabled and not (a.edited or a.source or a.link))
 
-    lookup = {label.lower(): sid for sid, label in p.sources.items()}
+    portraits, assignments = shinri_sources(p)
     for i, e in enumerate(p.emotions):
         progress(i, len(p.emotions), e.name)
         if not native and not e.full.edited:
             e.full = mapped("full", e.full.source)
         if writable(e.portrait) and e.full.source:
-            e.portrait = mapped("portrait", e.full.source)
+            if e.index in portraits:
+                # The icon is already a close-up. Fit it without cropping the face again.
+                e.portrait = Asset(portraits[e.index])
+            else:
+                e.portrait = mapped("portrait", e.full.source)
     if not native and (overwrite or not p.framed):
         tops = []
         for i, e in enumerate(p.emotions):
@@ -79,14 +111,15 @@ def auto_port(p, bank, overwrite=False, progress=idle):
             p.framed = True
     if p.main:
         choose_main(p, p.main, overwrite)
-    for k, file in SH["mapping"].items():
+    for k, sid in assignments.items():
         asset = p.assets[k]
         replace_placeholder = asset.enabled and asset.placeholder and not asset.edited
-        if file in lookup and (writable(asset) or replace_placeholder):
-            p.assets[k] = mapped(k, lookup[file])
+        from_main = k in SH["from_main"] and asset.enabled and asset.generated and not asset.edited
+        if sid and (writable(asset) or replace_placeholder or from_main):
+            p.assets[k] = Asset(sid) if k in ("logo", "white") else mapped(k, sid)
     placeholders(p, automatic=True)
     for k, target in MAX["links"].items():
-        if writable(p.assets[k]) and p.assets[target].source:
+        if not assignments.get(k) and writable(p.assets[k]) and p.assets[target].source:
             p.assets[k] = link_asset(k)
     return p
 

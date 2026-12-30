@@ -1,6 +1,9 @@
 {
   "root":"materials/dro/sprites",
-  "pattern":"^ct_sprite_(\\d+)\\.png$",
+  "pattern":"^ct_sprite_(\\d+)\\.(?:png|vtf)$",
+  "portrait_pattern":"^ct_spriteico_(\\d+)\\.(?:png|vtf)$",
+  "legacy_mapping":{"argue":"ct_argue.vtf","logo":"vote_ico.vtf","white":"sprite_white.vtf"},
+  "extra_textures":["ct_hud_ico.vtf","hud_ico.vtf","pixel_ico.vtf"],
   "from_main":["hud","logo","greeting_new"],
   "mapping":{"argue":"ct_objection.png","dead":"dead.png","splash":"vote_sprite.png","greeting_splash":"vote_sprite.png","pixel":"pixel_sprite.png","run_1":"run_1.png","run_2":"run_2.png"},
   "review":["portrait","argue","logo","greeting_new","greeting_splash","splash"],
